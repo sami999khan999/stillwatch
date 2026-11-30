@@ -637,8 +637,11 @@ function getSidebarHTML() {
                             <button id="delete-all-backups" class="section-action-link danger">Clear All</button>
                         </div>
                         <div class="header-button-group full-width">
-                            <button id="import-backup-json" class="small-action-btn secondary">
-                                ${icons.download} Import JSON
+                            <button id="import-backup-json" class="small-action-btn secondary" title="Restore everything from an exported file">
+                                ${icons.backup} Import
+                            </button>
+                            <button id="export-all-data" class="small-action-btn secondary" title="Download all your data: history, playlists, settings and shortcuts">
+                                ${icons.download} Export
                             </button>
                             <button id="create-manual-backup" class="small-action-btn" title="New Backup${keybindHint("manualBackup")}">
                                 ${icons.backup} New Backup
