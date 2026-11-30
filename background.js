@@ -227,6 +227,8 @@ runtime.onMessage.addListener((request, sender, sendResponse) => {
 
           handleWatchTimeReport(request);
           safeResponse({ success: true, otherPlayingTabId });
+        } else if (request.action.startsWith("PLAYER_")) {
+          safeResponse(await handlePlayerMessage(request, sender));
         } else if (request.action === "SAVE_SETTINGS") {
           handleSettingsUpdate(request);
           safeResponse({ success: true });

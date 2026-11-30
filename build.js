@@ -121,6 +121,7 @@ console.log(`✅ Build complete: release/content.css (${(fs.statSync(CSS_OUTPUT)
 const BACKGROUND_OUTPUT = path.join(DIST_DIR, 'background.js');
 const BACKGROUND_FILES = [
     'src/shared/db.js',
+    'src/remote-player/player-bg.js',
     'background.js'
 ];
 
@@ -149,7 +150,18 @@ fs.mkdirSync(path.join(DIST_DIR, 'icons'), { recursive: true });
 for (const icon of ['icon16.png', 'icon48.png', 'icon128.png']) {
     fs.copyFileSync(path.join(__dirname, 'icons', icon), path.join(DIST_DIR, 'icons', icon));
 }
-console.log('✅ Copied: release/manifest.json and icons/');
+fs.mkdirSync(path.join(DIST_DIR, 'popup'), { recursive: true });
+for (const f of fs.readdirSync(path.join(SRC_DIR, 'popup'))) {
+    fs.copyFileSync(path.join(SRC_DIR, 'popup', f), path.join(DIST_DIR, 'popup', f));
+}
+for (const dir of ['offscreen']) {
+    fs.mkdirSync(path.join(DIST_DIR, dir), { recursive: true });
+    for (const f of fs.readdirSync(path.join(SRC_DIR, dir))) {
+        fs.copyFileSync(path.join(SRC_DIR, dir, f), path.join(DIST_DIR, dir, f));
+    }
+}
+fs.copyFileSync(path.join(SRC_DIR, 'remote-player', 'player-frame.js'), path.join(DIST_DIR, 'player-frame.js'));
+console.log('✅ Copied: release/manifest.json, icons/, popup/, offscreen/ and player-frame.js');
 
 // Print summary details
 console.log(`\n📊 Source file line counts:`);

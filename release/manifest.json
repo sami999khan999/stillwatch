@@ -8,7 +8,14 @@
     "48": "icons/icon48.png",
     "128": "icons/icon128.png"
   },
-  "permissions": ["storage", "webNavigation", "alarms", "unlimitedStorage"],
+  "permissions": [
+    "storage",
+    "webNavigation",
+    "alarms",
+    "unlimitedStorage",
+    "declarativeNetRequest",
+    "offscreen"
+  ],
   "background": {
     "service_worker": "background.js"
   },
@@ -17,13 +24,28 @@
     "https://zenquotes.io/*",
     "https://returnyoutubedislikeapi.com/*"
   ],
-
   "content_scripts": [
     {
-      "matches": ["*://*.youtube.com/*"],
-      "css": ["content.css"],
-      "js": ["content.js"],
+      "matches": [
+        "*://*.youtube.com/*"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "js": [
+        "content.js"
+      ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "*://www.youtube.com/*"
+      ],
+      "js": [
+        "player-frame.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
     }
   ],
   "action": {
@@ -33,7 +55,8 @@
       "32": "icons/icon48.png",
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
-    }
+    },
+    "default_popup": "popup/popup.html"
   },
   "commands": {
     "toggle-pip": {
@@ -42,6 +65,21 @@
         "linux": "Ctrl+Shift+F"
       },
       "description": "Toggle Floating Modal (PiP)",
+      "global": true
+    },
+    "player-toggle": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+9"
+      },
+      "description": "Background player: play / pause",
+      "global": true
+    },
+    "player-next": {
+      "description": "Background player: next video",
+      "global": true
+    },
+    "player-prev": {
+      "description": "Background player: previous video",
       "global": true
     }
   }
