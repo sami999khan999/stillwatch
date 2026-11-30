@@ -3,87 +3,15 @@
 <head>
   <meta charset="utf-8">
   <title>YouTube Time Tracker</title>
+  <script src="theme-init.js"></script>
+  <!-- Same stylesheet as the on-page side sheet. -->
+  <link rel="stylesheet" href="sheet.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header class="top">
-    <div class="brand"><img src="../icons/icon48.png" alt=""><span>Time Tracker</span></div>
-    <nav class="tabs" role="tablist">
-      <button class="tab active" data-view="overview">Overview</button>
-      <button class="tab" data-view="browse">Browse</button>
-      <button class="tab" data-view="player">Player</button>
-    </nav>
-  </header>
-
-  <main>
-    <!-- Overview -->
-    <section id="view-overview" class="view active">
-      <div class="stats">
-        <div class="stat accent"><span class="label">Today</span><strong id="ov-today">0m</strong></div>
-        <div class="stat"><span class="label">Videos</span><strong id="ov-videos">0</strong></div>
-        <div class="stat"><span class="label">7-day avg</span><strong id="ov-avg">0m</strong></div>
-      </div>
-      <div class="card">
-        <h3>Last 7 days</h3>
-        <div id="ov-chart" class="bars"></div>
-      </div>
-      <div class="card">
-        <h3>Top channels today</h3>
-        <ol id="ov-channels" class="channels"></ol>
-      </div>
-      <div class="card">
-        <h3>Recently watched</h3>
-        <div id="ov-recent" class="list"></div>
-      </div>
-    </section>
-
-    <!-- Browse -->
-    <section id="view-browse" class="view">
-      <form id="search-form" class="search">
-        <input id="search-input" type="search" placeholder="Search YouTube" autocomplete="off">
-        <button type="submit" class="btn primary">Search</button>
-      </form>
-      <div id="watch-here" class="watch-here hidden">
-        <div class="embed-wrap"><iframe id="embed" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
-        <div class="watch-actions">
-          <button class="btn" id="embed-audio">Continue as audio</button>
-          <button class="btn" id="embed-close">Close</button>
-        </div>
-      </div>
-      <div id="results" class="list"></div>
-    </section>
-
-    <!-- Player -->
-    <section id="view-player" class="view">
-      <div id="pl-empty" class="empty">Nothing playing. Pick something in <b>Browse</b> and hit ♪ to play it in the background. It keeps playing with the popup closed.</div>
-      <div id="pl-now" class="now hidden">
-        <img id="pl-thumb" alt="">
-        <div class="now-meta">
-          <div id="pl-title" class="title"></div>
-          <div id="pl-channel" class="sub"></div>
-        </div>
-        <input id="pl-seek" type="range" min="0" max="100" value="0" step="1">
-        <div class="times"><span id="pl-cur">0:00</span><span id="pl-dur">0:00</span></div>
-        <div class="controls">
-          <button class="icon" id="pl-prev" title="Previous">⏮</button>
-          <button class="icon" id="pl-back" title="Back 10s">↺</button>
-          <button class="icon big" id="pl-toggle" title="Play / pause">▶</button>
-          <button class="icon" id="pl-fwd" title="Forward 10s">↻</button>
-          <button class="icon" id="pl-next" title="Next">⏭</button>
-        </div>
-        <div class="vol"><span>🔈</span><input id="pl-vol" type="range" min="0" max="1" step="0.05"></div>
-        <div class="watch-actions">
-          <button class="btn" id="pl-show">Open on YouTube</button>
-          <button class="btn danger" id="pl-stop">Stop</button>
-        </div>
-      </div>
-      <div class="card">
-        <h3>Queue</h3>
-        <div id="pl-queue" class="list"></div>
-      </div>
-      <p class="hint">Global shortcut: <kbd>Ctrl+Shift+9</kbd> play/pause (more in chrome://extensions/shortcuts).</p>
-    </section>
-  </main>
+  <!-- popup-bundle.js = the side sheet's code + popup-bootstrap.js (see build.js) -->
+  <script src="popup-bundle.js"></script>
   <script src="popup.js"></script>
+  <script type="module" src="scroll.js"></script>
 </body>
 </html>

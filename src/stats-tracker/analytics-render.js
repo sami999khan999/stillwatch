@@ -615,7 +615,7 @@ function renderChannelDistribution(data) {
       const channelName = c.label || c.key;
       const firstLetter = channelName.charAt(0).toUpperCase();
       const avatarContent = c.thumbnail
-        ? `<img src="${c.thumbnail}" class="channel-avatar-detailed" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">`
+        ? `<img src="${c.thumbnail}" class="channel-avatar-detailed">`
         : "";
 
       return `

@@ -25,9 +25,16 @@
 
   const getVideo = () => document.querySelector("#movie_player video") || document.querySelector("video");
 
+  // During an ad the <video> holds the ad, so its time isn't the video's.
+  let contentTime = 0;
+  const adShowing = () => !!document.querySelector("#movie_player.ad-showing");
+
   function status() {
     const v = getVideo();
+    const ad = adShowing();
+    if (v && !ad) contentTime = v.currentTime;
     return {
+      adShowing: ad,
       role,
       videoId: new URLSearchParams(location.search).get("v"),
       title:
@@ -35,8 +42,8 @@
         document.title.replace(/ - YouTube$/, ""),
       channel: document.querySelector("ytd-video-owner-renderer #channel-name a")?.textContent?.trim() || "",
       paused: v ? v.paused : true,
-      currentTime: v ? v.currentTime : 0,
-      duration: v && isFinite(v.duration) ? v.duration : 0,
+      currentTime: contentTime,
+      duration: v && !ad && isFinite(v.duration) ? v.duration : 0,
       volume: v ? v.volume : 1,
       muted: v ? v.muted : false,
     };

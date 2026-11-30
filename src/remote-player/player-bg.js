@@ -11,6 +11,7 @@ let bgPort = null;          // port from the offscreen frame's content script
 let bgStatus = null;        // its latest status
 let bgLoading = false;      // a load is in flight
 let popupStatus = null;     // latest status of the popup's inline player
+let pendingSeek = null;     // { id, time }: position to restore once the video loads
 
 async function getPlayerState() {
   const data = await chrome.storage.session.get(PLAYER_STATE_KEY);
@@ -40,6 +41,8 @@ async function playerOpen(video, startAt = 0) {
   if (startAt > 0) url += `&t=${Math.floor(startAt)}s`;
   bgLoading = true;
   bgStatus = null;
+  // The &t= parameter isn't reliable; seek explicitly once the video is up.
+  pendingSeek = startAt > 2 ? { id: video.id, time: startAt } : null;
   await ensureOffscreen();
   await chrome.runtime.sendMessage({ target: "offscreen", type: "load", url }).catch(() => {});
 }
@@ -101,6 +104,16 @@ chrome.runtime.onConnect.addListener((port) => {
     port.onMessage.addListener(async (msg) => {
       if (msg.type === "status") {
         bgStatus = msg.status;
+        const st = msg.status;
+        if (pendingSeek && st.videoId === pendingSeek.id && st.duration > 0 && !st.adShowing) {
+          if (Math.abs(st.currentTime - pendingSeek.time) > 3) {
+            port.postMessage({ cmd: "seek", time: pendingSeek.time });
+            bgStatus = { ...st, currentTime: pendingSeek.time };
+          }
+          pendingSeek = null;
+          return; // don't save the pre-seek position as lastTime
+        }
+        if (pendingSeek) return;
         if (!msg.status.paused && popupStatus && !popupStatus.paused) {
           // Only one thing plays at a time: the popup's player wins.
           port.postMessage({ cmd: "pause" });
@@ -141,13 +154,24 @@ async function handlePlayerMessage(request) {
     case "PLAYER_PLAY":
       await playerPlay(request.video, request.startAt);
       return { success: true };
-    case "PLAYER_ENQUEUE":
-      if (!state.queue.some((v) => v.id === request.video.id)) {
-        state.queue.push(request.video);
-        await setPlayerState(state);
+    case "PLAYER_ENQUEUE": {
+      const current = state.queue[state.index];
+      if (current && current.id === request.video.id) return { success: true, result: "playing" };
+      // Already in the queue (played or upcoming): move it to the end.
+      const i = state.queue.findIndex((v) => v.id === request.video.id);
+      if (i >= 0) {
+        state.queue.splice(i, 1);
+        if (i < state.index) state.index -= 1;
       }
-      if (!bgPort && !bgLoading) await playerStep(1);
-      return { success: true };
+      state.queue.push(request.video);
+      await setPlayerState(state);
+      // Nothing playing yet: start with it.
+      if (!bgPort && !bgLoading && !current) {
+        await playerStep(1);
+        return { success: true, result: "started" };
+      }
+      return { success: true, result: "queued" };
+    }
     case "PLAYER_REMOVE": {
       const i = state.queue.findIndex((v) => v.id === request.id);
       if (i >= 0) {
