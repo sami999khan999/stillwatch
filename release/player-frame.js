@@ -7,7 +7,12 @@
   const anc = location.ancestorOrigins;
   if (window.top === window || !anc || anc[0] !== `chrome-extension://${chrome.runtime.id}`) return;
 
-  const role = new URLSearchParams(location.search).get("ytt_frame") || "bg";
+  const params = new URLSearchParams(location.search);
+  const role = params.get("ytt_frame") || "bg";
+  // Where to start, and whether to stay paused: set when playback moves
+  // between the popup and the background.
+  let startAt = +params.get("ytt_start") || 0;
+  let holdPaused = params.has("ytt_paused");
 
   // Make the player fill the frame; hide the rest of the page.
   const style = document.createElement("style");
@@ -29,6 +34,13 @@
     #masthead-container, ytd-masthead, #frosted-glass,
     ytd-popup-container, tp-yt-iron-overlay-backdrop { display: none !important; }
   `;
+  // The popup's frame is only the picture (the sound plays in the background,
+  // driven by the popup's own controls): no YouTube controls on it.
+  if (role === "popup") style.textContent += `
+    .ytp-chrome-top, .ytp-chrome-bottom, .ytp-gradient-top, .ytp-gradient-bottom,
+    .ytp-pause-overlay, .ytp-ce-element, .ytp-cards-teaser, .ytp-paid-content-overlay,
+    .ytp-large-play-button, .ytp-autonav-endscreen-countdown-overlay, .html5-endscreen { display: none !important; }
+  `;
   (document.head || document.documentElement).appendChild(style);
   setTimeout(() => window.dispatchEvent(new Event("resize")), 1500);
 
@@ -41,11 +53,16 @@
   function status() {
     const v = getVideo();
     const ad = adShowing();
-    if (v && !ad) contentTime = v.currentTime;
+    if (v && !ad && startAt && v.duration > 0) {
+      if (Math.abs(v.currentTime - startAt) > 3) v.currentTime = startAt;
+      startAt = 0;
+    }
+    if (v && !ad) contentTime = startAt || v.currentTime;
+    if (v && role === "popup" && !v.muted) v.muted = true;
     return {
       adShowing: ad,
       role,
-      videoId: new URLSearchParams(location.search).get("v"),
+      videoId: params.get("v"),
       title:
         document.querySelector("ytd-watch-metadata h1")?.textContent?.trim() ||
         document.title.replace(/ - YouTube$/, ""),
@@ -66,12 +83,12 @@
   port.onMessage.addListener((msg) => {
     const v = getVideo();
     switch (msg.cmd) {
-      case "toggle": if (v) v.paused ? v.play() : v.pause(); break;
-      case "play": v?.play().catch(() => {}); break;
+      case "toggle": holdPaused = false; if (v) v.paused ? v.play() : v.pause(); break;
+      case "play": holdPaused = false; v?.play().catch(() => {}); break;
       case "pause": v?.pause(); break;
       case "seek": if (v) v.currentTime = msg.time; break;
       case "skip": if (v) v.currentTime = Math.max(0, v.currentTime + msg.seconds); break;
-      case "volume": if (v) { v.volume = msg.volume; v.muted = msg.volume === 0; } break;
+      case "volume": if (v && role !== "popup") { v.volume = msg.volume; v.muted = msg.volume === 0; } break;
       case "next": document.querySelector(".ytp-next-button")?.click(); break;
     }
     push();
@@ -81,7 +98,7 @@
   setInterval(() => {
     push();
     const s = status();
-    if (!s.paused && s.videoId) {
+    if (role !== "popup" && !s.paused && s.videoId) {
       chrome.runtime.sendMessage({
         action: "REPORT_WATCH_TIME",
         delta: 1,
@@ -99,8 +116,20 @@
     if (e.target.tagName === "VIDEO") port.postMessage({ type: "ended" });
   }, true);
 
-  // Autoplay can be held back until something asks for it.
+  // Autoplay can be held back until something asks for it. A frame opened
+  // paused stays paused until it's told to play (YouTube autoplays anyway).
   document.addEventListener("loadedmetadata", (e) => {
-    if (e.target.tagName === "VIDEO") e.target.play().catch(() => {});
+    if (e.target.tagName !== "VIDEO") return;
+    // The picture frame is silent. YouTube may remember that mute for the
+    // whole site, so the background player undoes it.
+    e.target.muted = role === "popup";
+    if (!holdPaused) e.target.play().catch(() => {});
   }, true);
+  document.addEventListener("playing", (e) => {
+    if (e.target.tagName !== "VIDEO" || !holdPaused || adShowing()) return;
+    e.target.pause();
+    holdPaused = false;
+  }, true);
+  // Seek as soon as the video can, not on the next heartbeat.
+  document.addEventListener("loadeddata", () => { status(); push(); }, true);
 })();
