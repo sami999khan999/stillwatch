@@ -14,11 +14,19 @@
     "alarms",
     "unlimitedStorage",
     "declarativeNetRequest",
-    "offscreen"
+    "offscreen",
+    "cookies",
+    "contextMenus"
   ],
   "background": {
     "service_worker": "background.js"
   },
+  "web_accessible_resources": [
+    {
+      "resources": ["vendor/glass-scroll/core.js"],
+      "matches": ["*://*.youtube.com/*"]
+    }
+  ],
   "host_permissions": [
     "*://*.youtube.com/*",
     "https://zenquotes.io/*",
