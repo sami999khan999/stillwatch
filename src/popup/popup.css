@@ -72,6 +72,10 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
 /* Lists: the side sheet's history-item */
 .video-list-container h3 { margin: 0 !important; }
 .history-header-row { margin-bottom: 8px; }
+.popup-refresh { opacity: 1; width: 28px; height: 28px; }
+.popup-refresh svg { width: 15px; height: 15px; }
+.popup-refresh.spinning svg { animation: popup-spin 0.8s linear infinite; }
+@keyframes popup-spin { to { transform: rotate(360deg); } }
 .popup-list { list-style: none; margin: 0; padding: 0; }
 .popup-list .history-item { gap: 12px; padding: 8px; margin: 0 -8px 2px; }
 .popup-list .history-item:hover { background: var(--stats-chart-bar-bg); }
@@ -80,30 +84,35 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   font-weight: 600; line-height: 1.35; color: var(--stats-text-primary);
 }
-.popup-list .video-channel { display: block; margin-top: 2px; }
-.popup-list .video-meta { margin: 6px 0 0; }
+/* Every row is the thumbnail's height: title and channel at the top, the
+   actions in the bottom-right corner, level with the thumbnail's bottom. */
+.popup-list .history-item { align-items: flex-start; }
+.popup-list .history-info { position: relative; min-height: 63px; }
+.popup-list .video-meta { margin: 4px 0 0; }
+.popup-list .video-meta .video-channel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; padding-right: 60px; }
+.popup-list .item-actions { position: absolute; right: 0; bottom: 0; }
 .item-actions { display: flex; gap: 4px; opacity: 0; transition: opacity 0.2s; }
 .history-item:hover .item-actions, .history-item.active-tab-video .item-actions { opacity: 1; }
 .item-actions .delete-video-btn { opacity: 1; }
 .item-actions .delete-video-btn svg { width: 14px; height: 14px; }
 .item-actions .delete-video-btn.primary { background: var(--stats-primary); color: #fff; }
-.popup-thumb-wrap { position: relative; flex-shrink: 0; }
+.popup-thumb-wrap { position: relative; flex-shrink: 0; align-self: flex-start; line-height: 0; }
 .popup-thumb-wrap .duration {
   position: absolute; right: 4px; bottom: 4px; background: rgba(0, 0, 0, 0.8); color: #fff;
   font-size: 10px; font-weight: 600; padding: 1px 4px; border-radius: 4px; font-family: "Roboto Mono", monospace;
 }
+.popup-list .loading-row:only-child, .popup-list .empty-row { padding: 24px 0; }
 .popup-list .loading-row, .popup-list .empty-row {
-  text-align: center; color: var(--stats-text-secondary); padding: 24px 0; list-style: none;
+  text-align: center; color: var(--stats-text-secondary); padding: 12px 0; list-style: none;
   display: flex; flex-direction: column; align-items: center; gap: 10px;
 }
 
 /* Search clear button visibility comes from JS */
 #search-form { margin-bottom: 12px; }
 
-/* Inline watch */
-.popup-watch { margin-bottom: 14px; }
+/* The player's video */
 .popup-embed { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--stats-border); }
-.popup-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.popup-embed iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
 .popup-pill-row { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 .header-pill-btn.muted {
   background: var(--stats-btn-bg); border-color: var(--stats-border); color: var(--stats-text-secondary);
@@ -111,26 +120,15 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
 .header-pill-btn.muted:hover { background: var(--stats-btn-hover); color: var(--stats-text-primary); box-shadow: none; }
 
 /* Player */
-.popup-empty { text-align: center; color: var(--stats-text-secondary); padding: 28px 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.popup-empty p { margin: 8px 0 0; font-size: 15px; font-weight: 700; color: var(--stats-text-primary); }
-.section-icon.big { width: 48px; height: 48px; }
-.section-icon.big svg { width: 22px; height: 22px; }
 
 .popup-now {
   background: var(--stats-card-accent-bg); border: 1px solid rgba(255, 0, 51, 0.2);
   border-radius: 16px; padding: 12px; margin-bottom: 16px;
 }
-.popup-now-art { position: relative; }
-.popup-now-art img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; display: block; background: var(--stats-thumb-bg); }
-.popup-live {
-  position: absolute; left: 8px; top: 8px; background: var(--stats-primary); color: #fff;
-  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; padding: 2px 8px; border-radius: 100px;
-}
 .popup-now-meta { margin: 10px 0; }
 .popup-now-meta .video-title { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; }
 .popup-now-meta .video-channel { display: block; margin-top: 2px; }
 .popup-seek { height: 6px; cursor: pointer; border-radius: 3px; }
-.popup-seek:hover { height: 8px; }
 .popup-times { margin: 6px 0 4px; }
 .popup-controls { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 4px 0 8px; }
 .ctrl-btn {
@@ -146,3 +144,163 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
 .popup-volume { display: flex; align-items: center; gap: 10px; color: var(--stats-text-secondary); padding: 0 4px; }
 .popup-volume svg { width: 16px; height: 16px; }
 .popup-volume input { flex: 1; accent-color: var(--stats-primary); }
+
+/* Action toast: the page version sits bottom-right at a fixed width; in the
+   narrow popup span the width with equal gutters on both sides. */
+#ytt-action-toast {
+  left: 16px !important; right: 16px !important; bottom: 16px !important;
+  min-width: 0 !important; max-width: none !important;
+  padding: 14px 16px !important;
+}
+
+/* Playlists */
+.pp-tools { display: flex; gap: 4px; }
+.pp-tools .popup-refresh.primary { background: var(--stats-primary); color: #fff; }
+.pp-select-bar {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 8px 10px;
+  border-radius: 12px; background: var(--stats-chart-bar-bg);
+}
+.pp-select-bar .header-pill-btn:disabled { opacity: 0.4; pointer-events: none; }
+/* Select all: a checkbox and a live count, taking the free space */
+.pp-selall {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 4px 6px; margin-left: -4px;
+  background: none; border: none; border-radius: 8px; cursor: pointer; text-align: left;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--stats-text-primary);
+}
+.pp-selall:hover { background: var(--stats-btn-hover); }
+.pp-selall-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-box {
+  position: relative; width: 18px; height: 18px; flex-shrink: 0; box-sizing: border-box;
+  border-radius: 5px; border: 2px solid var(--stats-text-secondary); transition: all 0.15s;
+}
+.pp-selall.some .pp-box, .pp-selall.all .pp-box { background: var(--stats-primary); border-color: var(--stats-primary); }
+.pp-selall.some .pp-box::after {
+  content: ""; position: absolute; left: 3px; right: 3px; top: 6px; height: 2px; border-radius: 1px; background: #fff;
+}
+.pp-selall.all .pp-box::after {
+  content: ""; position: absolute; left: 4px; top: 0; width: 4px; height: 9px;
+  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.pp-bar-x {
+  width: 28px; height: 28px; border-radius: 50%; border: none; background: transparent; cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; color: var(--stats-text-secondary);
+}
+.pp-bar-x:hover { background: var(--stats-btn-hover); color: var(--stats-text-primary); }
+.pp-bar-x svg { width: 16px; height: 16px; }
+.pp-pl-art .pp-pl-count {
+  position: absolute; right: 0; top: 0; bottom: 0; width: 40%; border-radius: 0 10px 10px 0;
+  background: rgba(0, 0, 0, 0.72); color: #fff; line-height: 1.2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px;
+}
+.pp-pl-art .pp-pl-count svg { width: 16px; height: 16px; }
+.pp-pl-blank {
+  display: flex; align-items: center; justify-content: center; color: var(--stats-text-secondary);
+}
+.pp-check {
+  position: absolute; left: 6px; top: 6px; width: 20px; height: 20px; border-radius: 6px; box-sizing: border-box;
+  border: 2px solid #fff; background: rgba(0, 0, 0, 0.45);
+}
+.picked .pp-check { background: var(--stats-primary); border-color: var(--stats-primary); }
+.picked .pp-check::after {
+  content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px;
+  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.popup-list .history-item.picked { background: var(--stats-card-accent-bg); }
+.pp-pl-play { justify-content: flex-start; margin: 0 0 12px; }
+.pp-pl-play .header-pill-btn:disabled { opacity: 0.4; pointer-events: none; }
+.section-header .pp-tools .popup-refresh { width: 30px; height: 30px; }
+
+/* Header: the title and one menu button (all views are in the menu; the
+   sheet's own buttons are hidden by id, which its styles also use). */
+.ytt-popup .header-actions { margin-left: 8px; }
+.ytt-popup .header-actions > button { display: none !important; }
+.pp-nav-menu { width: auto; cursor: default; }
+.pp-nav-menu .dropdown-menu {
+  left: auto; right: 0; width: 230px; max-height: 470px; overflow-y: auto;
+  transform-origin: top right;
+}
+.pp-nav-menu .dropdown-item { cursor: pointer; border: none; background: none; width: 100%; font: inherit; font-size: 13px; text-align: left; }
+.pp-nav-menu .dropdown-item.active { background: var(--stats-card-accent-bg); }
+.pp-nav-menu .dropdown-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+.pp-nav-menu .dropdown-item .pp-key { margin-left: auto; font-size: 11px; opacity: 0.6; font-family: "Roboto Mono", monospace; }
+.pp-nav-menu .pp-menu-sep { height: 1px; background: var(--stats-border); margin: 6px 4px; }
+.pp-nav-menu.open #pp-menu-btn { color: var(--stats-primary); background: rgba(255, 0, 51, 0.1); }
+.pp-nav-menu .dropdown-item.is-playing::after {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--stats-primary); margin-left: 6px;
+}
+.pp-nav-menu .dropdown-item.is-playing .pp-key { margin-left: auto; }
+
+
+/* Player: the list it's playing from, with the current video marked */
+.popup-list .history-item.pp-current { background: var(--stats-card-accent-bg); cursor: default; }
+.pp-now-badge {
+  position: absolute; left: 4px; top: 4px; padding: 1px 6px; border-radius: 100px;
+  background: var(--stats-primary); color: #fff; font-size: 9px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.4px; line-height: 16px;
+}
+#pp-queue-icon svg { width: 16px; height: 16px; }
+
+/* Subscriptions */
+.popup-list .pp-ch-row { align-items: center; }
+.popup-list .pp-ch-row .history-info { min-height: 0; }
+.popup-list .pp-ch-row .video-channel { display: block; margin-top: 2px; }
+.pp-ch-avatar {
+  width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+  background: var(--stats-thumb-bg);
+}
+
+/* Empty states */
+.popup-list .pp-empty-state {
+  list-style: none; display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 36px 20px 28px; margin-top: 4px; gap: 6px;
+  border: 1px dashed var(--stats-border); border-radius: 16px;
+}
+.pp-empty-icon {
+  width: 56px; height: 56px; border-radius: 18px; margin-bottom: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--stats-card-accent-bg); color: var(--stats-primary);
+  border: 1px solid rgba(255, 0, 51, 0.2);
+}
+.pp-empty-icon svg { width: 26px; height: 26px; }
+.pp-empty-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--stats-text-primary); }
+.pp-empty-text { max-width: 290px; font-size: 12.5px; line-height: 1.5; color: var(--stats-text-secondary); }
+.pp-empty-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+
+/* List headers: one row, the same height and type in every popup view, so
+   moving between views (a playlist and the list of playlists) doesn't jump. */
+.pp-view-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  height: 32px; margin: 0 0 12px;
+}
+.popup-view .pp-view-title {
+  display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0 !important;
+  font-size: 15px !important; font-weight: 700 !important; line-height: 1; color: var(--stats-text-primary);
+  text-transform: none !important; letter-spacing: normal !important;
+}
+.pp-view-name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pp-view-title .header-period-tag { flex-shrink: 0; white-space: nowrap; }
+.pp-view-head .pp-tools { flex-shrink: 0; gap: 6px; }
+.pp-view-head .popup-refresh { width: 30px; height: 30px; }
+.pp-ch-initial {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 700; color: var(--stats-primary); background: var(--stats-card-accent-bg);
+}
+#pp-queue-section { margin-top: 4px; }
+.pp-open-pl { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; }
+.pp-open-pl svg { width: 14px; height: 14px; }
+
+/* No frosted glass in the popup. Chrome can't blur what's behind a popup
+   window, and inside one it often draws an element with backdrop-filter as
+   a see-through hole: the page or desktop behind the popup shows through
+   (dialog backdrops, menus, toasts, the scrollbar thumb). So: no
+   backdrop-filter at all here, solid backgrounds, and the one blur that
+   matters, behind dialogs, done with a plain filter on the content. */
+*, *::before, *::after, #stats-toggle-btn { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html { background: var(--stats-bg); }
+html[dark] { --stats-sidebar-bg: #0f0f0f; }
+/* Every dialog (picker, prompts, confirms) marks the page behind it inert. */
+body > #stats-sidebar { transition: filter 0.25s ease; }
+body > #stats-sidebar[inert] { filter: blur(6px) saturate(120%); }
+/* Toasts lose their frosted glass for the same reason: make them solid
+   enough to read over anything. */
+#ytt-action-toast { background: rgba(18, 18, 18, 0.94) !important; }
