@@ -176,7 +176,7 @@ for (const file of CSS_FILES.filter((f) => !f.endsWith('responsive.css'))) {
 fs.writeFileSync(path.join(DIST_DIR, 'popup', 'sheet.css'), popupCss, 'utf-8');
 fs.rmSync(path.join(DIST_DIR, 'popup', 'popup-bootstrap.js'), { force: true }); // lives in the bundle
 
-for (const dir of ['offscreen', 'vendor/glass-scroll']) {
+for (const dir of ['offscreen', 'vendor/glass-scroll', 'ad-blocker']) {
     fs.mkdirSync(path.join(DIST_DIR, dir), { recursive: true });
     for (const f of fs.readdirSync(path.join(SRC_DIR, dir))) {
         fs.copyFileSync(path.join(SRC_DIR, dir, f), path.join(DIST_DIR, dir, f));

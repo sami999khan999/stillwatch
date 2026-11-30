@@ -17,8 +17,17 @@
       position: fixed !important; inset: 0 !important;
       width: 100vw !important; height: 100vh !important; z-index: 2147483647 !important;
     }
-    #movie_player video { width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important; object-fit: contain; }
-    #masthead-container, ytd-popup-container, tp-yt-iron-overlay-backdrop { display: none !important; }
+    /* YouTube sizes the video container for its own layout; in a small frame
+       it collapses to 0px tall, leaving audio and captions with no picture. */
+    #movie_player .html5-video-container {
+      position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important;
+    }
+    #movie_player video.html5-main-video {
+      position: absolute !important; inset: 0 !important;
+      width: 100% !important; height: 100% !important; object-fit: contain !important;
+    }
+    #masthead-container, ytd-masthead, #frosted-glass,
+    ytd-popup-container, tp-yt-iron-overlay-backdrop { display: none !important; }
   `;
   (document.head || document.documentElement).appendChild(style);
   setTimeout(() => window.dispatchEvent(new Event("resize")), 1500);

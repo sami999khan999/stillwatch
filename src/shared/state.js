@@ -45,6 +45,9 @@ let hideSuggestionsSettings = {
 let focusModeSettings = {
   enabled: false,
 };
+let adBlockSettings = {
+  enabled: true,
+};
 let keybindSettings = {
   toggleSidebar: "Alt+S",
   toggleFloating: "Alt+F",
@@ -114,6 +117,7 @@ async function initState() {
         "ytt_smart_fullscreen_settings",
         "ytt_suggestions_settings",
         "ytt_focus_settings",
+        "ytt_adblock_settings",
         "ytt_keybind_settings",
         "ytt_opacity_settings",
         "ytt_migrated",
@@ -225,6 +229,12 @@ async function initState() {
           focusModeSettings = {
             ...focusModeSettings,
             ...data.ytt_focus_settings,
+          };
+        }
+        if (data.ytt_adblock_settings) {
+          adBlockSettings = {
+            ...adBlockSettings,
+            ...data.ytt_adblock_settings,
           };
         }
         if (data.ytt_keybind_settings) {
@@ -488,6 +498,16 @@ function saveSuggestionsSettings() {
   writeVisualFastPath();
 }
 
+// The ad blocker itself is its own content script (ad-blocker/ad-blocker.js),
+// which follows ytt_adblock_settings in storage.
+function saveAdBlockSettings() {
+  safeSendMessage({
+    action: "SAVE_SETTINGS",
+    type: "adblock",
+    settings: adBlockSettings,
+  });
+}
+
 function saveFocusModeSettings() {
   safeSendMessage({
     action: "SAVE_SETTINGS",
@@ -623,6 +643,13 @@ storage.onChanged.addListener((changes, area) => {
         if (typeof applyHideSuggestionsState === "function") applyHideSuggestionsState();
         needsUIRefresh = true;
         visualChanged = true;
+      }
+      if (changes.ytt_adblock_settings) {
+        adBlockSettings = {
+          ...{ enabled: true },
+          ...(changes.ytt_adblock_settings.newValue || {}),
+        };
+        needsUIRefresh = true;
       }
       if (changes.ytt_focus_settings) {
         focusModeSettings = {

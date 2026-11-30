@@ -306,6 +306,19 @@ function getSidebarHTML() {
                         <div class="settings-item">
                             <div class="settings-item-info">
                                 <div class="label-with-icon">
+                                    <span class="item-icon">${icons.shield || ""}</span>
+                                    <span class="settings-item-label">Ad Blocker</span>
+                                </div>
+                                <span class="settings-item-desc">Block video ads, banners and sponsored slots — also in the popup and background player</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="adblock-toggle" ${adBlockSettings.enabled ? "checked" : ""}>
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                        <div class="settings-item">
+                            <div class="settings-item-info">
+                                <div class="label-with-icon">
                                     <span class="item-icon">${icons.focus || ""}</span>
                                     <span class="settings-item-label">Focus Mode</span>
                                     ${shortcutBadge("toggleFocusMode")}

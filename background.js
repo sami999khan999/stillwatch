@@ -32,6 +32,7 @@ let opacitySettings = { enabled: false, value: 0.5 };
 let smartFullscreenSettings = { enabled: true };
 let hideSuggestionsSettings = { enabled: false };
 let focusModeSettings = { enabled: false };
+let adBlockSettings = { enabled: true };
 let keybindSettings = {
   toggleSidebar: "Alt+S",
   toggleFloating: "Alt+F",
@@ -71,6 +72,7 @@ const loadPromise = new Promise((resolve) => {
       "ytt_suggestions_settings",
       "ytt_focus_settings",
       "ytt_keybind_settings",
+      "ytt_adblock_settings",
     ],
     (data) => {
       if (data.ytt_smart_fullscreen_settings)
@@ -90,6 +92,9 @@ const loadPromise = new Promise((resolve) => {
         hideSuggestionsSettings = { ...hideSuggestionsSettings, ...data.ytt_suggestions_settings };
       if (data.ytt_focus_settings)
         focusModeSettings = { ...focusModeSettings, ...data.ytt_focus_settings };
+      if (data.ytt_adblock_settings)
+        adBlockSettings = { ...adBlockSettings, ...data.ytt_adblock_settings };
+      applyAdBlockRules(adBlockSettings.enabled);
 
       // Watch for storage changes to keep background memory in sync with UI
       chrome.storage.onChanged.addListener((changes, area) => {
@@ -117,6 +122,10 @@ const loadPromise = new Promise((resolve) => {
           hideSuggestionsSettings = changes.ytt_suggestions_settings.newValue;
         if (changes.ytt_focus_settings)
           focusModeSettings = changes.ytt_focus_settings.newValue;
+        if (changes.ytt_adblock_settings) {
+          adBlockSettings = { enabled: true, ...changes.ytt_adblock_settings.newValue };
+          applyAdBlockRules(adBlockSettings.enabled);
+        }
       });
 
       // Enforce retention policy on load
@@ -156,6 +165,43 @@ const loadPromise = new Promise((resolve) => {
     },
   );
 });
+
+// === Ad Blocker: network layer ===
+// Blocks YouTube's ad and ad-measurement requests, only when they come from
+// youtube.com, so ads on other sites are left alone. The page-side layers live
+// in src/ad-blocker/.
+const ADBLOCK_RULE_IDS = [9001, 9002, 9003, 9004, 9005, 9006, 9007, 9008, 9009];
+const ADBLOCK_FILTERS = [
+  "||youtube.com/api/stats/ads",
+  "||youtube.com/pagead/",
+  "||youtube.com/ptracking",
+  "||youtube-nocookie.com/api/stats/ads",
+  "||youtube-nocookie.com/pagead/",
+  "||youtube.com/get_midroll_",
+  "||doubleclick.net^",
+  "||googlesyndication.com^",
+  "||googleadservices.com^",
+];
+function applyAdBlockRules(enabled) {
+  chrome.declarativeNetRequest
+    ?.updateDynamicRules({
+      removeRuleIds: ADBLOCK_RULE_IDS,
+      addRules: enabled
+        ? ADBLOCK_FILTERS.map((urlFilter, i) => ({
+            id: ADBLOCK_RULE_IDS[i],
+            priority: 1,
+            action: { type: "block" },
+            condition: {
+              urlFilter,
+              // Includes subdomains: www, m, music, and embeds on other sites
+              // (their requests come from the youtube.com frame).
+              initiatorDomains: ["youtube.com", "youtube-nocookie.com"],
+            },
+          }))
+        : [],
+    })
+    .catch((e) => console.warn("BG: ad block rules failed:", e));
+}
 
 function cleanupOldHistory(history, days) {
   if (days === -1) return history; // Unlimited
@@ -583,6 +629,7 @@ function saveHistoryNow() {
       smartFullscreenSettings,
       hideSuggestionsSettings,
       focusModeSettings,
+      adBlockSettings,
       keybindSettings
   };
   broadcastFailsafeSync(liveBackup);
@@ -617,6 +664,9 @@ function handleSettingsUpdate(data) {
   } else if (data.type === "focus") {
     focusModeSettings = data.settings;
     storage.local.set({ ytt_focus_settings: focusModeSettings });
+  } else if (data.type === "adblock") {
+    adBlockSettings = data.settings;
+    storage.local.set({ ytt_adblock_settings: adBlockSettings });
   }
 }
 
@@ -717,6 +767,7 @@ async function createBackup() {
         "ytt_suggestions_settings",
         "ytt_focus_settings",
         "ytt_keybind_settings",
+        "ytt_adblock_settings",
       ],
       (res) => resolve(res),
     );
@@ -737,6 +788,7 @@ async function createBackup() {
     hideSuggestionsSettings:
       storageData.ytt_suggestions_settings || hideSuggestionsSettings,
     focusModeSettings: storageData.ytt_focus_settings || focusModeSettings,
+    adBlockSettings: storageData.ytt_adblock_settings || adBlockSettings,
     keybindSettings: storageData.ytt_keybind_settings || keybindSettings,
   };
   try {
@@ -810,6 +862,8 @@ async function handleImportBackup(data) {
       data.ytt_suggestions_settings || { enabled: false };
     focusModeSettings = data.focusModeSettings ||
       data.ytt_focus_settings || { enabled: false };
+    adBlockSettings = data.adBlockSettings ||
+      data.ytt_adblock_settings || { enabled: true };
     // Merged, not replaced. A backup only carries the keybinds that existed
     // when it was taken, so restoring an older one used to silently delete
     // every shortcut added since — the action would then render as "None" in
@@ -833,6 +887,7 @@ async function handleImportBackup(data) {
       ytt_smart_fullscreen_settings: smartFullscreenSettings,
       ytt_suggestions_settings: hideSuggestionsSettings,
       ytt_focus_settings: focusModeSettings,
+      ytt_adblock_settings: adBlockSettings,
       ytt_keybind_settings: keybindSettings,
     };
 
@@ -861,6 +916,7 @@ async function handleImportBackup(data) {
         ytt_smart_fullscreen_settings: smartFullscreenSettings,
         ytt_suggestions_settings: hideSuggestionsSettings,
         ytt_focus_settings: focusModeSettings,
+        ytt_adblock_settings: adBlockSettings,
         ytt_keybind_settings: keybindSettings,
       },
     };

@@ -50,6 +50,9 @@ function syncSettingsUI() {
   const focusToggle = document.getElementById("focus-mode-toggle");
   if (focusToggle) focusToggle.checked = focusModeSettings.enabled;
 
+  const adBlockToggle = document.getElementById("adblock-toggle");
+  if (adBlockToggle) adBlockToggle.checked = adBlockSettings.enabled;
+
   const opacityToggle = document.getElementById("opacity-enabled-toggle");
   if (opacityToggle) opacityToggle.checked = opacitySettings.enabled;
 
@@ -822,6 +825,15 @@ function bindSidebarEvents(sidebar, btn, dragStatus) {
       hideSuggestionsSettings.enabled = suggestionsToggle.checked;
       saveSuggestionsSettings();
       if (typeof applyHideSuggestionsState === "function") applyHideSuggestionsState();
+    };
+  }
+
+  const adBlockToggle = document.getElementById("adblock-toggle");
+  if (adBlockToggle) {
+    adBlockToggle.onchange = (e) => {
+      e.stopPropagation();
+      adBlockSettings.enabled = adBlockToggle.checked;
+      saveAdBlockSettings();
     };
   }
 

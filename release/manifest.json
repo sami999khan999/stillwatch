@@ -22,7 +22,8 @@
   "host_permissions": [
     "*://*.youtube.com/*",
     "https://zenquotes.io/*",
-    "https://returnyoutubedislikeapi.com/*"
+    "https://returnyoutubedislikeapi.com/*",
+    "*://*.youtube-nocookie.com/*"
   ],
   "content_scripts": [
     {
@@ -43,6 +44,29 @@
       ],
       "js": [
         "player-frame.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true
+    },
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://*.youtube-nocookie.com/*"
+      ],
+      "js": [
+        "ad-blocker/adblock-main.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://*.youtube.com/*",
+        "*://*.youtube-nocookie.com/*"
+      ],
+      "js": [
+        "ad-blocker/ad-blocker.js"
       ],
       "run_at": "document_start",
       "all_frames": true
