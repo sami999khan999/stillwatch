@@ -46,6 +46,11 @@ let keybindSettings = {
   navBackup: "Alt+R",
   navSettings: "Alt+T",
   navShortcuts: "Alt+Y",
+  navBrowse: "Alt+G",
+  navSubscriptions: "Alt+J",
+  navPlaylists: "Alt+L",
+  navPlayer: "Alt+P",
+  openMenu: "Alt+M",
   manualBackup: "Alt+I",
   toggleOpacity: "Alt+U",
 };
@@ -275,6 +280,8 @@ runtime.onMessage.addListener((request, sender, sendResponse) => {
           safeResponse({ success: true, otherPlayingTabId });
         } else if (request.action.startsWith("PLAYER_")) {
           safeResponse(await handlePlayerMessage(request, sender));
+        } else if (request.action.startsWith("PLAYLIST_")) {
+          safeResponse(await handlePlaylistMessage(request));
         } else if (request.action === "SAVE_SETTINGS") {
           handleSettingsUpdate(request);
           safeResponse({ success: true });
@@ -632,7 +639,9 @@ function saveHistoryNow() {
       adBlockSettings,
       keybindSettings
   };
-  broadcastFailsafeSync(liveBackup);
+  playlistsForBackup()
+    .then((playlists) => broadcastFailsafeSync({ ...liveBackup, playlists }))
+    .catch(() => broadcastFailsafeSync(liveBackup));
 }
 
 function handleSettingsUpdate(data) {
@@ -768,6 +777,8 @@ async function createBackup() {
         "ytt_focus_settings",
         "ytt_keybind_settings",
         "ytt_adblock_settings",
+        "ytt_toggle_pos",
+        "ytt_sidebar_width",
       ],
       (res) => resolve(res),
     );
@@ -790,6 +801,12 @@ async function createBackup() {
     focusModeSettings: storageData.ytt_focus_settings || focusModeSettings,
     adBlockSettings: storageData.ytt_adblock_settings || adBlockSettings,
     keybindSettings: storageData.ytt_keybind_settings || keybindSettings,
+    playlists: await playlistsForBackup(),
+    // Where the toggle button sits and how wide the sheet is.
+    uiLayout: {
+      ytt_toggle_pos: storageData.ytt_toggle_pos || null,
+      ytt_sidebar_width: storageData.ytt_sidebar_width || null,
+    },
   };
   try {
     await self.yttDB.addBackup(data);
@@ -897,6 +914,15 @@ async function handleImportBackup(data) {
         else resolve();
       });
     });
+
+    await restorePlaylistsFromBackup(data);
+    if (data.uiLayout) {
+      const layout = {};
+      for (const key of ["ytt_toggle_pos", "ytt_sidebar_width"]) {
+        if (data.uiLayout[key] != null) layout[key] = data.uiLayout[key];
+      }
+      if (Object.keys(layout).length) await storage.local.set(layout);
+    }
 
     // Refresh alarms
     scheduleAlarms();
