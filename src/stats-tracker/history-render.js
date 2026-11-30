@@ -233,6 +233,21 @@ function renderStats() {
         }
     }
 }
+// Broken-image fallbacks. Inline onerror="" handlers are blocked by YouTube's
+// CSP, so one capture-phase listener handles them (error events don't bubble).
+document.addEventListener('error', (e) => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || img.dataset.yttFallback) return;
+    if (img.classList.contains('history-thumb')) {
+        img.dataset.yttFallback = '1';
+        img.src = 'https://www.gstatic.com/youtube/src/web/htdocs/img/favicon_144x144.png';
+    } else if (img.classList.contains('channel-avatar-detailed')) {
+        img.dataset.yttFallback = '1';
+        img.style.display = 'none';
+        if (img.nextElementSibling) img.nextElementSibling.style.display = 'flex';
+    }
+}, true);
+
 function createVideoItemElement(v) {
     const li = document.createElement('li');
     const percent = v.totalDuration > 0 ? Math.round((v.watchedDuration / v.totalDuration) * 100) : 0;
@@ -244,7 +259,7 @@ function createVideoItemElement(v) {
     li.dataset.time = Math.floor(v.currentPosition || 0);
     
     li.innerHTML = `
-        <img class="history-thumb" src="${v.thumbnail}" alt="thumbnail" onerror="this.onerror=null;this.src='https://www.gstatic.com/youtube/src/web/htdocs/img/favicon_144x144.png';">
+        <img class="history-thumb" src="${v.thumbnail}" alt="thumbnail">
         <div class="history-info">
             <div class="video-header-row">
                 <div style="flex: 1; min-width: 0;">
@@ -273,6 +288,9 @@ function createVideoItemElement(v) {
         const vid = li.dataset.videoId;
         const t = li.dataset.time;
         if (vid && vid !== 'undefined') {
+            // The extension popup plays it in its background player instead
+            // of navigating (which would replace the popup itself).
+            if (typeof window.yttOpenVideo === 'function') return window.yttOpenVideo(vid, Number(t) || 0);
             window.location.href = `https://www.youtube.com/watch?v=${vid}&t=${t}s`;
         }
     };
