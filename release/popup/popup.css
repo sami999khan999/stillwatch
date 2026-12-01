@@ -117,6 +117,14 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
 }
 .popup-embed img { object-fit: cover; }
 .popup-embed .hidden { display: none; }
+/* Not ready yet: the thumbnail shows through. Opacity, not display, so
+   the picture keeps rendering underneath. */
+.popup-embed.pic-wait #pp-pic, .popup-embed.pic-wait #pp-embed { opacity: 0; }
+.pp-wait {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.35); pointer-events: none;
+}
+.pp-wait.hidden { display: none; }
 .popup-pill-row { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 .header-pill-btn.muted {
   background: var(--stats-btn-bg); border-color: var(--stats-border); color: var(--stats-text-secondary);

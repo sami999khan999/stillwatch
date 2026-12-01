@@ -341,10 +341,10 @@ function viewerMessage(port, msg) {
 
 // Tell the popup which video to show (muted, at this spot). `sync` loads it
 // quietly; otherwise the popup switches to its Player view.
-function showInPopup(video, time, paused, sync) {
+function showInPopup(video, time, paused, sync, playing = false) {
   if (!popupPage) return;
   mirrorId = video.id;
-  popupPage.postMessage({ type: "load", sync, video, url: frameUrl("popup", video.id, time, paused) });
+  popupPage.postMessage({ type: "load", sync, playing, video, url: frameUrl("popup", video.id, time, paused) });
 }
 // Popup opened: show what's playing (or paused) in the background.
 async function showCurrentInPopup() {
@@ -352,7 +352,9 @@ async function showCurrentInPopup() {
   const current = state.queue[state.index];
   if (!current) return;
   const live = bgStatus?.videoId === current.id ? bgStatus : null;
-  showInPopup(current, live ? live.currentTime : state.lastTime || 0, live ? live.paused : true, true);
+  // `playing` lets the reopened popup go straight to its Player view.
+  const playing = live ? !live.paused : bgLoading || !!bgPort;
+  showInPopup(current, live ? live.currentTime : state.lastTime || 0, live ? live.paused : true, true, playing);
 }
 
 async function handlePlayerMessage(request) {
@@ -411,12 +413,19 @@ async function handlePlayerMessage(request) {
       }
       await playerCommand(request);
       return { success: true };
+    case "PLAYER_NET_BACK":
+      // From the offscreen page when the network returns: reload its frame
+      // only if it never connected (it was loaded while offline). A frame
+      // that did connect recovers by itself.
+      return { reload: !bgPort && bgLoading && !floatHosting && !!state.queue[state.index] };
     case "PLAYER_STATUS": {
       const current = state.queue[state.index];
       const live = bgStatus;
       return {
         active: !!(current || bgPort || bgLoading),
-        loading: !live,
+        // Only "loading" while a player is actually starting up; with
+        // nothing loaded it's just paused where it was left.
+        loading: !live ? !!(bgPort || bgLoading) : !!current && live.videoId !== current.id,
         ...(live || { paused: true, currentTime: state.lastTime || 0, duration: 0, volume: 1 }),
         queue: state.queue,
         index: state.index,

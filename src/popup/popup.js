@@ -972,6 +972,7 @@
   }
   function showPoster(id) {
     const img = $("pp-poster");
+    img.dataset.id = id || "";
     if (id) img.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
     img.classList.toggle("hidden", !id);
   }
@@ -1019,13 +1020,17 @@
     if (pendingUrl) loadFrame(pendingUrl);
   }
   let playerPort = null;
+  let reopened = false;
   function connectPlayer() {
     const port = (playerPort = chrome.runtime.connect({ name: "popup-page" }));
     port.onMessage.addListener((msg) => {
       if (msg.type === "load") {
         // Something new to play: show it. Reopening the popup (sync) just
         // gets it ready for when the Player view is opened.
-        if (!msg.sync) showView("player");
+        // Reopened while something plays: straight to the Player (once,
+        // not on a later reconnect).
+        if (!msg.sync || (msg.playing && !reopened)) showView("player");
+        reopened = true;
         showPoster(msg.video?.id);
         waitForStream(msg.url);
       } else if (msg.type === "stream-offer") {
@@ -1110,6 +1115,22 @@
     $("pp-mute").title = +v === 0 ? "Unmute" : "Mute";
   }
 
+  // The live picture only shows once the player has really got going;
+  // until then (loading, an ad, a new video starting) the thumbnail shows,
+  // with a spinner while it's on its way, instead of a black box.
+  function updatePicture(s, current) {
+    const id = s.videoId || current?.id;
+    if (!s.active || !id) return;
+    const poster = $("pp-poster");
+    if (poster.dataset.id !== id) showPoster(id);
+    const pic = $("pp-pic");
+    const hasPicture = streaming ? pic.readyState >= 2 && pic.videoWidth > 0 : !$("pp-embed").classList.contains("hidden");
+    const ready =
+      hasPicture && !s.loading && !s.adShowing && s.duration > 0 && s.currentTime > 0.3 && (!current || s.videoId === current.id);
+    $("pp-now").querySelector(".popup-embed").classList.toggle("pic-wait", !ready);
+    $("pp-wait").classList.toggle("hidden", ready || (!!s.paused && !s.loading));
+  }
+
   async function refreshPlayer() {
     const s = (await send({ action: "PLAYER_STATUS" })) || {};
     const queue = s.queue || [];
@@ -1132,6 +1153,7 @@
       }
       if (document.activeElement !== $("pp-vol")) setVolumeUI(s.muted ? 0 : s.volume ?? 1);
     }
+    updatePicture(s, current);
 
     // popup-watch.js shows the video's YouTube page details under the player.
     document.dispatchEvent(new CustomEvent("pp-player-status", { detail: { ...s, current: s.active ? queue[s.index] || null : null } }));
@@ -1181,6 +1203,7 @@
           <img id="pp-poster" alt="">
           <iframe id="pp-embed" class="hidden" inert tabindex="-1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
           <video id="pp-pic" class="hidden" muted playsinline disablepictureinpicture></video>
+          <div id="pp-wait" class="pp-wait hidden"><div class="loading-spinner"></div></div>
         </div>
         <div class="popup-now-meta">
           <span id="pp-title" class="video-title"></span>

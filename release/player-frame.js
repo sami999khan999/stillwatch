@@ -242,9 +242,9 @@
       if (/^set-(rate|quality|captions)$/.test(msg.cmd)) return void setOption(msg).then(push);
     }
     switch (msg.cmd) {
-      case "toggle": holdPaused = false; if (v) v.paused ? v.play() : v.pause(); break;
-      case "play": holdPaused = false; v?.play().catch(() => {}); break;
-      case "pause": v?.pause(); break;
+      case "toggle": holdPaused = false; if (v) { wantPlay = v.paused; v.paused ? v.play() : v.pause(); } break;
+      case "play": holdPaused = false; wantPlay = true; v?.play().catch(() => {}); break;
+      case "pause": wantPlay = false; v?.pause(); break;
       case "seek": if (v) v.currentTime = msg.time; break;
       case "skip": if (v) v.currentTime = Math.max(0, v.currentTime + msg.seconds); break;
       case "volume": if (role !== "popup") setVolume(msg.volume); break;
@@ -340,6 +340,62 @@
   }, true);
   // Seek as soon as the video can, not on the next heartbeat.
   document.addEventListener("loadeddata", () => { status(); push(); }, true);
+
+  // ─── Lost connection ───
+  // While the network is gone the video stalls (or YouTube shows its error
+  // screen). When it's back, carry on from the same spot: play again, and
+  // if that doesn't get it moving, load the video again at that time. Only
+  // when it was meant to be playing: a pause from the user stays a pause.
+  let wantPlay = !holdPaused;
+  let hasPlayed = false;
+  let lastT = -1;
+  let stuckSince = 0;
+  let lastFix = 0;
+  const ytError = () => {
+    const e = document.querySelector("#movie_player .ytp-error");
+    return !!e && getComputedStyle(e).display !== "none";
+  };
+  document.addEventListener("playing", (e) => {
+    if (e.target.tagName !== "VIDEO") return;
+    hasPlayed = true;
+    if (!holdPaused) wantPlay = true;
+  }, true);
+  // A pause while the video had data and the network was up is the user's
+  // (e.g. from the floating video's own button). Network stalls aren't.
+  document.addEventListener("pause", (e) => {
+    const v = e.target;
+    if (v.tagName === "VIDEO" && !v.ended && navigator.onLine && v.readyState >= 3 && !v.error && !ytError() && !adShowing()) wantPlay = false;
+  }, true);
+  document.addEventListener("ended", (e) => e.target.tagName === "VIDEO" && (wantPlay = false), true);
+  function reloadHere() {
+    lastFix = Date.now();
+    stuckSince = 0;
+    const id = loadedId || params.get("v");
+    if (id) callPlayer("loadVideoById", { videoId: id, startSeconds: Math.floor(contentTime || 0) });
+  }
+  function recover(force = false) {
+    if (!wantPlay || holdPaused || !navigator.onLine || adShowing()) return void (stuckSince = 0);
+    const v = getVideo();
+    const broken = !v || !!v.error || ytError();
+    if (!broken && v.paused && !v.ended) v.play().catch(() => {});
+    const moving = v && !v.paused && v.currentTime !== lastT;
+    lastT = v ? v.currentTime : -1;
+    if (moving && !broken) return void (stuckSince = 0);
+    const now = Date.now();
+    stuckSince ||= now;
+    // Stuck after it had been playing, or YouTube gave up with an error.
+    const stuck = (hasPlayed || broken) && (broken || force || now - stuckSince > 8000);
+    if (stuck && now - lastFix > 15000) reloadHere();
+  }
+  if (role !== "popup") {
+    setInterval(recover, 2000);
+    window.addEventListener("online", () => {
+      lastFix = 0;
+      setTimeout(recover, 1000);
+      // Still not moving a few seconds later: load it again.
+      setTimeout(() => recover(true), 5000);
+    });
+  }
 
   // ─── Hosted by the floating player window ───
   // Picture-in-picture has to be started by a click in the frame that owns
