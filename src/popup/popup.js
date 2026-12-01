@@ -2,7 +2,8 @@
 // popup-bootstrap.js mounts the real side sheet; this file adds header
 // buttons and views built from the sheet's own components (list-search-bar,
 // history-item, header-pill-btn, section-header):
-//   Browse (here)          YouTube's recommendations and search
+//   Home, Search (here)    YouTube's home feed, and search; their playlists
+//                          and mixes open in the YouTube playlist view
 //   Subscriptions          popup-subs.js
 //   Playlists              popup-playlists.js
 //   Player (here)          what's playing, and the list it's playing from
@@ -51,6 +52,9 @@
     users: svg('<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'),
     playlistAdd: YTT_PL_ICON.add.replace(/width="18" height="18"/, 'width="20" height="20"'),
     playlists: YTT_PL_ICON.list.replace(/width="18" height="18"/, 'width="20" height="20"'),
+    home: svg('<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>'),
+    mix: svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9v6l5-3z" fill="currentColor"/>'),
+    pip: svg('<rect x="2" y="4" width="20" height="16" rx="2.5"/><rect x="11.5" y="11" width="8" height="6" rx="1.2" fill="currentColor"/>'),
     queue: svg('<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="15" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>'),
   };
 
@@ -217,18 +221,22 @@
   // The header holds the title and one button: a menu of every view (the
   // sheet's own and the popup's). Each has a shortcut, remappable on the
   // Hotkeys page; they're shown in the menu and work while the popup is open.
+  // A string starts a group: its label, with a divider above every group
+  // but the first.
   const MENU = [
+    "YouTube",
+    { label: "Home", view: "home", bind: "navBrowse" },
+    { label: "Search", view: "search", bind: "navSearch" },
+    { label: "Subscriptions", view: "subs", bind: "navSubscriptions" },
+    { label: "Playlists", view: "playlists", bind: "navPlaylists" },
+    { label: "Player", view: "player", bind: "navPlayer" },
+    "Time Tracker",
     { label: "Watch History", icon: icons.history, bind: "navHistory", sheetBtn: "nav-history" },
     { label: "Analytics", icon: icons.analytics, bind: "navAnalytics", sheetBtn: "nav-analytics" },
     { label: "Channels", icon: icons.users, bind: "navChannels", sheetView: "channel-distribution" },
     { label: "Backup & Restore", icon: icons.backup, bind: "navBackup", sheetBtn: "nav-backup" },
     { label: "Settings", icon: icons.settings, bind: "navSettings", sheetBtn: "nav-settings" },
     { label: "Hotkeys", icon: icons.keyboard, bind: "navShortcuts", sheetView: "keybinds" },
-    null, // separator
-    { label: "Browse YouTube", view: "browse", bind: "navBrowse" },
-    { label: "Subscriptions", view: "subs", bind: "navSubscriptions" },
-    { label: "Playlists", view: "playlists", bind: "navPlaylists" },
-    { label: "Player", view: "player", bind: "navPlayer" },
   ];
   const sheetViewShown = (id) => {
     const v = $(`${id}-view`);
@@ -261,7 +269,11 @@
       trigger.title = `All views${keybindSettings.openMenu ? ` (${keybindSettings.openMenu})` : ""}`;
       menu.replaceChildren(
         ...MENU.map((item) => {
-          if (!item) return el("div", "pp-menu-sep");
+          if (typeof item === "string") {
+            const head = el("div", "pp-menu-head", item);
+            head.setAttribute("role", "presentation");
+            return head;
+          }
           const b = el("button", "dropdown-item");
           b.innerHTML = item.icon || ICONS[registry.find((d) => d.name === item.view)?.nav.icon] || "";
           b.append(el("span", "", item.label));
@@ -303,7 +315,13 @@
         e.preventDefault();
         return menuWrap.toggle();
       }
-      const item = MENU.find((m) => m && matchesKeybind(e, keybindSettings[m.bind]));
+      // Floating Mode, as on YouTube: the Player's picture in its own window.
+      if (matchesKeybind(e, keybindSettings.toggleFloating)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return toggleFloating();
+      }
+      const item = MENU.find((m) => typeof m === "object" && matchesKeybind(e, keybindSettings[m.bind]));
       if (!item) return;
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -359,31 +377,67 @@
     registry.forEach((d) => d.bind?.());
     window.yttPopupPanes = [sidebar.querySelector(".stats-body"), pane];
     document.dispatchEvent(new CustomEvent("ytt-popup-panes", { detail: window.yttPopupPanes }));
+
+    // The popup opens on Home (unless something new to play has already
+    // switched it to the Player). Its back arrow goes to Watch History.
+    if (!sidebar.classList.contains("popup-extra")) showView("home", { back: true });
   }
 
   // ─── Feeds: lists of videos that load more as you scroll ───
   // The first batch comes from a youtube.com page, later ones from YouTube's
-  // API with the continuation token the last batch ended with.
+  // API with the continuation token the last batch ended with. Playlists and
+  // mixes come along as playlist cards. With `chipsId` the page's filter chips
+  // (All, Music, Gaming...) show over the list; picking one reloads the list
+  // with YouTube's own filter.
   const feeds = [];
-  function makeFeed({ listId, view, decorate = (v) => v, hideChannel = false, onBusy, onChange }) {
+  const seenKey = (v) => (v.kind === "playlist" ? "pl:" + v.id : v.id);
+  function makeFeed({ listId, view, chipsId, decorate = (v) => v, hideChannel = false, onBusy, onChange, pick = (d) => d.contents || d }) {
     let f = null;
     let gen = 0;
     const list = () => $(listId);
-    const rows = (vids) => vids.map((v) => videoRow(v, undefined, undefined, { hideChannel }));
+    const rows = (items) =>
+      items.map((v) => (v.kind === "playlist" ? playlistCard(v) : videoRow(v, undefined, undefined, { hideChannel })));
+    const collect = (root, seen) =>
+      ytData.collectVideos(root, seen, { playlists: true }).map((v) => (v.kind === "playlist" ? v : decorate(v)));
+    const emptyNode = (e) => (typeof e === "function" ? e() : messageRow(e || "Nothing here."));
 
-    async function load({ url, endpoint, title = "", emptyText = "Nothing here.", query = "" }) {
+    // The filter chips, minus Shorts (blocked anyway, and they'd show nothing).
+    function renderChips() {
+      const bar = chipsId && $(chipsId);
+      if (!bar) return;
+      const chips = (f?.chips || []).filter((c) => !/^shorts$/i.test(c.text));
+      bar.classList.toggle("hidden", chips.length < 2);
+      bar.replaceChildren(
+        ...chips.map((c) => {
+          const b = el("button", `pp-fchip${c.selected ? " on" : ""}`, c.text);
+          b.type = "button";
+          b.setAttribute("aria-pressed", String(!!c.selected));
+          b.addEventListener("click", () => pickChip(c));
+          return b;
+        }),
+      );
+      const on = bar.querySelector(".pp-fchip.on");
+      if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = on.offsetLeft - bar.clientWidth / 2 + on.offsetWidth / 2;
+    }
+
+    // Fetch a first batch (a page, or a chip's filtered list) into a fresh f.
+    async function first(next, fetchFirst) {
       const g = ++gen;
-      f = { url, endpoint, title, emptyText, query, token: null, cfg: null, items: [], seen: new Set(), loading: true, scroll: 0 };
+      f = next;
       onBusy?.(true);
+      renderChips();
       list().replaceChildren(messageRow("Loading...", true));
+      if (pane && isActive(view)) pane.scrollTop = 0;
       try {
-        const { data, cfg } = await ytData.fetchPage(url);
+        const { root, cfg, chips } = await fetchFirst();
         if (g !== gen) return;
-        const vids = data ? ytData.collectVideos(data.contents || data, f.seen).map(decorate) : [];
-        f.items.push(...vids);
-        f.token = data && ytData.nextToken(data.contents || data);
-        f.cfg = cfg;
-        list().replaceChildren(...(vids.length ? rows(vids) : f.token ? [] : [messageRow(emptyText)]));
+        const items = root ? collect(root, f.seen) : [];
+        f.items.push(...items);
+        f.token = root && ytData.nextToken(root);
+        if (cfg) f.cfg = cfg;
+        if (chips?.length) f.chips = chips;
+        renderChips();
+        list().replaceChildren(...(items.length ? rows(items) : f.token ? [] : [emptyNode(f.opts.emptyText)]));
       } catch {
         if (g === gen) list().replaceChildren(messageRow("Couldn't reach YouTube."));
       } finally {
@@ -395,6 +449,29 @@
         }
       }
     }
+    const fresh = (opts, extra = {}) => ({ opts, token: null, cfg: null, chips: [], items: [], seen: new Set(), loading: true, scroll: 0, ...extra });
+
+    // opts: { url, endpoint, title?, emptyText? (text, or () => element), query? }
+    function load(opts) {
+      return first(fresh(opts), async () => {
+        const { data, cfg } = await ytData.fetchPage(opts.url);
+        return { root: data && pick(data), cfg, chips: data ? ytData.collectChips(data) : [] };
+      });
+    }
+
+    function pickChip(chip) {
+      const base = f;
+      if (!base || chip.selected) return;
+      // "All" often has no filter of its own: it's the page as it came.
+      if (!chip.token || !base.cfg) return load(base.opts);
+      const chips = base.chips.map((c) => ({ ...c, selected: c === chip }));
+      return first(fresh(base.opts, { cfg: base.cfg, chips }), async () => {
+        const data = await ytData.api(base.cfg, chip.endpoint, { continuation: chip.token });
+        // The reply's own chips know which one is on (and carry fresh tokens).
+        const next = ytData.collectChips(data);
+        return { root: data, chips: next.some((c) => c.selected) ? next : chips };
+      });
+    }
 
     async function loadMore() {
       const cur = f;
@@ -404,20 +481,20 @@
       list().append(spinner);
       let added = 0;
       try {
-        const data = await ytData.fetchMore(cur.cfg, cur.endpoint, cur.token);
+        const data = await ytData.fetchMore(cur.cfg, cur.opts.endpoint, cur.token);
         if (cur !== f) return;
-        const vids = ytData.collectVideos(data, cur.seen).map(decorate);
+        const items = collect(data, cur.seen);
         cur.token = ytData.nextToken(data);
-        added = vids.length;
-        cur.items.push(...vids);
-        list().append(...rows(vids));
+        added = items.length;
+        cur.items.push(...items);
+        list().append(...rows(items));
       } catch {
         if (cur === f) cur.token = null;
       } finally {
         spinner.remove();
         if (cur === f) {
           cur.loading = false;
-          if (!list().querySelector(".history-item") && !cur.token) list().replaceChildren(messageRow(cur.emptyText));
+          if (!list().querySelector(".history-item") && !cur.token) list().replaceChildren(emptyNode(cur.opts.emptyText));
           // A batch of only Shorts or repeats adds nothing; keep going until
           // the list fills, but give up after a few empty ones in a row.
           cur.dry = added ? 0 : (cur.dry || 0) + 1;
@@ -436,14 +513,38 @@
     // Show a saved feed again, without fetching.
     function restore(saved) {
       gen++;
-      f = { ...saved, seen: new Set(saved.items.map((v) => v.id)), loading: false };
+      f = { ...saved, chips: saved.chips || [], seen: new Set(saved.items.map(seenKey)), loading: false };
+      renderChips();
       list().replaceChildren(...rows(f.items));
       maybeLoadMore();
+    }
+
+    // Back to nothing (Search before you search).
+    function reset() {
+      gen++;
+      f = null;
+      onBusy?.(false);
+      renderChips();
+      list().replaceChildren();
+    }
+
+    // Reload what's shown, with the chip that's picked.
+    function refresh() {
+      if (!f) return;
+      const chip = f.chips.find((c) => c.selected);
+      const firstChip = f.chips.find((c) => !/^shorts$/i.test(c.text));
+      if (chip && chip !== firstChip && chip.token) {
+        chip.selected = false;
+        return pickChip(chip);
+      }
+      return load(f.opts);
     }
 
     const feed = {
       load,
       restore,
+      reset,
+      refresh,
       maybeLoadMore,
       get state() { return f; },
       onScroll() {
@@ -457,92 +558,394 @@
     return feed;
   }
 
-  // ─── Browse ───
-  // Kept for the browser session, so reopening the popup shows the same list
-  // at the same spot; the refresh button gets a new one.
-  const FEED_KEY = "ytt_popup_feed";
-  let saveTimer = null;
-  const browse = makeFeed({
-    listId: "pp-results",
-    view: "browse",
-    onBusy: (busy) => $("pp-refresh").classList.toggle("spinning", busy),
-    onChange: (f) => {
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(() => {
-        if (f !== browse.state || f.loading || !f.items.length) return;
-        const { url, title, emptyText, endpoint, token, cfg, items, query, scroll } = f;
-        chrome.storage.session.set({ [FEED_KEY]: { url, title, emptyText, endpoint, token, cfg, items, query, scroll } }).catch(() => {});
-      }, 300);
-    },
-  });
-  function browseLoad(opts) {
-    $("pp-results-title").textContent = opts.title;
-    return browse.load(opts);
+  // Drag a row of chips sideways with the mouse (touch already scrolls it);
+  // the wheel scrolls it too. A drag doesn't count as a click on a chip.
+  function dragScroll(row) {
+    let start = null;
+    let moved = false;
+    row.addEventListener("pointerdown", (e) => {
+      if (e.pointerType !== "mouse" || e.button !== 0 || row.scrollWidth <= row.clientWidth) return;
+      start = { x: e.clientX, left: row.scrollLeft, id: e.pointerId };
+      moved = false;
+    });
+    row.addEventListener("pointermove", (e) => {
+      if (!start || e.pointerId !== start.id) return;
+      const dx = e.clientX - start.x;
+      if (!moved && Math.abs(dx) < 5) return;
+      if (!moved) {
+        moved = true;
+        row.setPointerCapture(e.pointerId);
+        row.classList.add("dragging");
+      }
+      row.scrollLeft = start.left - dx;
+    });
+    const end = () => {
+      start = null;
+      row.classList.remove("dragging");
+    };
+    row.addEventListener("pointerup", end);
+    row.addEventListener("pointercancel", end);
+    row.addEventListener("click", (e) => {
+      if (moved) {
+        e.stopPropagation();
+        e.preventDefault();
+        moved = false;
+      }
+    }, true);
+    row.addEventListener("wheel", (e) => {
+      if (row.scrollWidth <= row.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      const before = row.scrollLeft;
+      row.scrollLeft += e.deltaY;
+      if (row.scrollLeft !== before) e.preventDefault();
+    }, { passive: false });
   }
-  const loadHome = () => browseLoad({ url: "https://www.youtube.com/", endpoint: "browse", title: "Recommended", emptyText: "Search to find videos." });
-  const search = (q) =>
-    browseLoad({ url: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, endpoint: "search", title: `Results for "${q}"`, emptyText: "No results.", query: q });
 
-  let restoring = false;
-  async function restoreBrowse() {
-    if (restoring) return;
-    restoring = true;
-    const saved = (await chrome.storage.session.get(FEED_KEY).catch(() => ({})))[FEED_KEY];
-    restoring = false;
-    if (browse.state) return;
-    if (!saved?.items?.length) return loadHome();
-    $("pp-results-title").textContent = saved.title;
-    if (saved.query) {
-      $("pp-search-input").value = saved.query;
-      $("pp-search-clear").style.display = "flex";
+  // ─── YouTube playlists and mixes in a feed ───
+  // A card like the Playlists view's: the first video's picture with the
+  // count over it. Opening it lists its videos; Play all plays it through.
+  function playlistCard(p) {
+    const li = el("li", "history-item pp-pl-row pp-yt-pl");
+    const wrap = el("div", "popup-thumb-wrap pp-pl-art");
+    const img = el("img", "history-thumb");
+    img.src = p.thumbnail || (p.firstVideo ? `https://i.ytimg.com/vi/${p.firstVideo}/mqdefault.jpg` : "");
+    img.loading = "lazy";
+    wrap.append(img);
+    const count = el("span", "pp-pl-count");
+    count.innerHTML = p.mix ? ICONS.mix : ICONS.playlists;
+    count.append(el("b", "", p.mix ? "Mix" : (p.count || "").replace(/\s*videos?$/i, "") || "List"));
+    wrap.append(count);
+    const info = el("div", "history-info");
+    const title = el("span", "video-title", p.title);
+    title.title = p.title;
+    const meta = el("div", "video-meta");
+    const sub = el("span", "video-channel", [p.channel, p.mix ? "Mix" : p.count ? p.count : "Playlist"].filter(Boolean).join(" · "));
+    sub.title = sub.textContent;
+    const acts = el("div", "item-actions");
+    acts.append(
+      iconBtn("play", "Play all", () => playYtList(p), "primary"),
+      iconBtn("shuffle", "Shuffle", () => playYtList(p, { shuffle: true })),
+      iconBtn("playlistAdd", "Save to playlist", () => saveYtList(p)),
+    );
+    sub.style.paddingRight = "88px";
+    meta.append(sub, acts);
+    info.append(title, meta);
+    li.append(wrap, info);
+    li.title = "Open playlist";
+    li.addEventListener("click", () => openYtList(p));
+    return li;
+  }
+
+  // Where a list's videos are: a mix only exists beside a playing video.
+  const ytListUrl = (p) =>
+    p.mix && p.firstVideo
+      ? `https://www.youtube.com/watch?v=${encodeURIComponent(p.firstVideo)}&list=${encodeURIComponent(p.id)}`
+      : `https://www.youtube.com/playlist?list=${encodeURIComponent(p.id)}`;
+  const ytListPick = (d) => d.contents?.twoColumnWatchNextResults?.playlist?.playlist?.contents || d.contents || d;
+
+  let ytList = null; // the one open in the "ytlist" view
+  const ytFeed = makeFeed({
+    listId: "pp-yl-videos",
+    view: "ytlist",
+    decorate: (v) => ({ ...v, channel: v.channel || ytList?.channel || "" }),
+    onBusy: (busy) => $("pp-yl-refresh").classList.toggle("spinning", busy),
+    pick: (d) => ytListPick(d),
+  });
+
+  function openYtList(p) {
+    const isFresh = ytList?.id !== p.id;
+    ytList = p;
+    $("pp-yl-name").textContent = p.title || "Playlist";
+    $("pp-yl-meta").textContent = p.mix ? "Mix" : p.count || "Playlist";
+    showView("ytlist", { title: p.title || "Playlist", fresh: isFresh });
+    if (isFresh || !ytFeed.state) ytFeed.load({ url: ytListUrl(p), endpoint: "browse", emptyText: "This playlist is empty or private." });
+  }
+
+  const shuffled = (a) => {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
     }
-    browse.restore(saved);
-    if (isActive("browse")) pane.scrollTop = saved.scroll || 0;
+    return a;
+  };
+
+  // A YouTube playlist's videos: what's loaded if it's the open one,
+  // otherwise read it (up to a few hundred videos). null if that failed.
+  // (quiet: no toasts; errors are thrown for the caller to show.)
+  const loadedYtList = (p, whole) => {
+    const open = ytList?.id === p.id ? (ytFeed.state?.items || []).filter((v) => v.kind !== "playlist") : [];
+    // Saving wants the whole list, not just the part scrolled into view.
+    return open.length && (!whole || p.mix || !ytFeed.state?.token) ? open : null;
+  };
+  async function ytListVideos(p, { whole = false, quiet = false } = {}) {
+    const open = loadedYtList(p, whole);
+    if (open) return open;
+    if (quiet) {
+      if (p.mix) {
+        const { data } = await ytData.fetchPage(ytListUrl(p));
+        return data ? ytData.collectVideos(ytListPick(data)) : [];
+      }
+      return (await ytData.fetchPlaylist(p.id, whole ? 60 : 5)).videos;
+    }
+    toast("Loading playlist", p.title || "", ICONS.playlists);
+    try {
+      if (p.mix) {
+        const { data } = await ytData.fetchPage(ytListUrl(p));
+        return data ? ytData.collectVideos(ytListPick(data)) : [];
+      }
+      return (await ytData.fetchPlaylist(p.id, whole ? 60 : 5)).videos;
+    } catch (e) {
+      toast("Couldn't load playlist", e.message || "Try again", ICONS.close);
+      return null;
+    }
+  }
+
+  // Save a YouTube playlist or mix to our playlists: the usual picker, for
+  // all its videos (tick an existing playlist, or start a new one). It opens
+  // at once and reads the videos inside, if they aren't loaded already.
+  function saveYtList(p) {
+    const tidy = (videos) => videos.map(({ id, title, channel, length }) => ({ id, title, channel: channel || p.channel || "", length }));
+    const kind = p.mix ? "Mix" : "Playlist";
+    const describe = (list) => [kind, `${list.length} video${list.length === 1 ? "" : "s"}`, p.channel].filter(Boolean).join(" · ");
+    const loaded = loadedYtList(p, true);
+    const firstId = p.firstVideo || loaded?.[0]?.id;
+    if (!firstId) return toast("Nothing to save", "This playlist is empty or private", ICONS.close);
+    yttOpenPlaylistPicker({
+      id: firstId,
+      title: p.title || "YouTube playlist",
+      channel: loaded ? describe(loaded) : [kind, p.mix ? "" : p.count, p.channel].filter(Boolean).join(" · "),
+      ...(loaded ? { videos: tidy(loaded) } : { load: async () => tidy(await ytListVideos(p, { whole: true, quiet: true })) }),
+      describe,
+    });
+  }
+
+  // Play a YouTube playlist.
+  async function playYtList(p, { shuffle = false, index = 0 } = {}) {
+    let videos = await ytListVideos(p);
+    if (!videos) return;
+    if (!videos.length) return toast("Nothing to play", "This playlist is empty or private", ICONS.close);
+    if (shuffle) {
+      videos = shuffled(videos);
+      index = 0;
+    }
+    const list = videos.map(({ id, title, channel, length }) => ({ id, title, channel: channel || p.channel || "", length }));
+    await send({ action: "PLAYER_PLAY_LIST", videos: list, index, source: { id: `yt:${p.id}`, name: p.title || "YouTube playlist" } });
+    showView("player");
+    refreshPlayer();
   }
 
   registerView({
-    name: "browse",
-    nav: { title: "Browse YouTube", icon: "search", order: 10 },
+    name: "ytlist",
+    title: "Playlist",
     html: `
-      <form id="pp-search-form" class="list-search-bar">
-        <span class="list-search-icon">${ICONS.search}</span>
-        <input id="pp-search-input" class="list-search-input" type="text" placeholder="Search YouTube..." autocomplete="off" spellcheck="false">
-        <button type="button" id="pp-search-clear" class="list-search-clear" title="Clear search" style="display:none">${ICONS.close}</button>
-      </form>
-      <div class="video-list-container">
-        <div class="pp-view-head">
-          <h3 class="pp-view-title"><span id="pp-results-title" class="pp-view-name">Recommended</span></h3>
-          <div class="pp-tools">
-            <button type="button" id="pp-refresh" class="delete-video-btn popup-refresh" title="Refresh">${ICONS.refresh}</button>
-          </div>
+      <div class="pp-view-head">
+        <h3 class="pp-view-title"><span id="pp-yl-name" class="pp-view-name"></span><span id="pp-yl-meta" class="header-period-tag"></span></h3>
+        <div class="pp-tools">
+          ${yttViewToggleHTML()}
+          <button type="button" class="delete-video-btn popup-refresh" id="pp-yl-save" title="Save to your playlists">${ICONS.playlistAdd}</button>
+          <button type="button" class="delete-video-btn popup-refresh" id="pp-yl-refresh" title="Refresh">${ICONS.refresh}</button>
         </div>
-        <ul id="pp-results" class="popup-list"></ul>
-      </div>`,
+      </div>
+      <div class="popup-pill-row pp-pl-play">
+        <button class="header-pill-btn" id="pp-yl-playall">Play all</button>
+        <button class="header-pill-btn muted" id="pp-yl-shuffle">Shuffle</button>
+      </div>
+      <ul id="pp-yl-videos" class="popup-list ytt-cardable"></ul>`,
+    bind() {
+      $("pp-yl-playall").addEventListener("click", () => ytList && playYtList(ytList));
+      $("pp-yl-shuffle").addEventListener("click", () => ytList && playYtList(ytList, { shuffle: true }));
+      $("pp-yl-refresh").addEventListener("click", () => ytFeed.refresh());
+      $("pp-yl-save").addEventListener("click", () => ytList && saveYtList(ytList));
+      // A video in the list plays the list from there.
+      $("pp-yl-videos").addEventListener("click", (e) => {
+        const row = e.target.closest(".history-item");
+        if (!row || e.target.closest(".item-actions") || !ytList) return;
+        e.stopPropagation();
+        const i = [...$("pp-yl-videos").querySelectorAll(".history-item")].indexOf(row);
+        if (i >= 0) playYtList(ytList, { index: i });
+      }, true);
+    },
+  });
+
+  // ─── Home and Search ───
+  // Home is YouTube's home page: your recommendations, with its filter chips
+  // and a search box. Search is its own page: empty until you search, then the
+  // results with their chips. Each is kept for the browser session, so
+  // reopening the popup shows the same list at the same spot; refresh gets a
+  // new one.
+  const HOME_KEY = "ytt_popup_home";
+  const SEARCH_KEY = "ytt_popup_search";
+  const saver = (key, feed) => {
+    let timer = null;
+    return (f) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (f !== feed().state || f.loading || !f.items.length) return;
+        const { token, cfg, chips, items, scroll } = f;
+        // A function (Home's empty state) can't be stored; it's put back on restore.
+        const opts = { ...f.opts, emptyText: typeof f.opts.emptyText === "string" ? f.opts.emptyText : undefined };
+        chrome.storage.session.set({ [key]: { opts, token, cfg, chips, items, scroll } }).catch(() => {});
+      }, 300);
+    };
+  };
+
+  const homeEmpty = () =>
+    emptyState({
+      icon: "home",
+      title: "No recommendations",
+      text: "YouTube shows recommendations when you're signed in and have some watch history. You can still search.",
+      actions: [
+        { label: "Search YouTube", primary: true, onClick: () => { showView("search"); $("pp-search-input").focus(); } },
+        { label: "Open YouTube", onClick: () => chrome.tabs.create({ url: "https://www.youtube.com/" }) },
+      ],
+    });
+  const home = makeFeed({
+    listId: "pp-home",
+    view: "home",
+    chipsId: "pp-home-chips",
+    onBusy: (busy) => $("pp-home-refresh").classList.toggle("spinning", busy),
+    onChange: saver(HOME_KEY, () => home),
+  });
+  const loadHome = () => home.load({ url: "https://www.youtube.com/", endpoint: "browse", emptyText: homeEmpty });
+
+  const results = makeFeed({
+    listId: "pp-results",
+    view: "search",
+    chipsId: "pp-search-chips",
+    onBusy: (busy) => $("pp-refresh").classList.toggle("spinning", busy),
+    onChange: saver(SEARCH_KEY, () => results),
+  });
+  function setSearchMode(q) {
+    $("pp-search-idle").classList.toggle("hidden", !!q);
+    $("pp-search-head").classList.toggle("hidden", !q);
+    $("pp-results-title").textContent = q ? `Results for "${q}"` : "";
+    $("pp-search-input").value = q || "";
+    $("pp-search-clear").style.display = q ? "flex" : "none";
+  }
+  function search(q) {
+    // A playlist link saves the playlist instead.
+    if (ytData.playlistIdFrom(q) && /list=|^(PL|OL|UU|FL|LL)/.test(q)) return window.pp.importPlaylist?.(q);
+    if (!isActive("search")) showView("search");
+    setSearchMode(q);
+    results.load({ url: `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, endpoint: "search", query: q, emptyText: "No results." });
+  }
+  function clearSearch() {
+    results.reset();
+    setSearchMode("");
+    chrome.storage.session.remove(SEARCH_KEY).catch(() => {});
+    $("pp-search-input").focus();
+  }
+
+  // Reopening the popup: the saved lists, if any.
+  const restored = {};
+  async function restoreFeed(key, feed, fallback, onSaved) {
+    if (restored[key]) return;
+    restored[key] = true;
+    const saved = (await chrome.storage.session.get(key).catch(() => ({})))[key];
+    if (feed.state) return;
+    if (!saved?.items?.length || !saved.opts) return fallback?.();
+    onSaved?.(saved);
+    feed.restore(saved);
+    pane.scrollTop = saved.scroll || 0;
+  }
+
+  // The search page before you search: a picture and a hint.
+  const SEARCH_ART = `
+    <svg class="pp-idle-art" viewBox="0 0 220 160" fill="none" aria-hidden="true">
+      <ellipse cx="110" cy="146" rx="78" ry="8" class="pp-art-shadow"/>
+      <rect x="28" y="22" width="132" height="92" rx="14" class="pp-art-card"/>
+      <rect x="40" y="34" width="108" height="56" rx="8" class="pp-art-screen"/>
+      <path d="M86 50.5v23l20-11.5z" class="pp-art-accent"/>
+      <rect x="40" y="98" width="70" height="6" rx="3" class="pp-art-line"/>
+      <rect x="116" y="98" width="32" height="6" rx="3" class="pp-art-line soft"/>
+      <rect x="52" y="6" width="92" height="10" rx="5" class="pp-art-line soft"/>
+      <circle cx="156" cy="96" r="26" class="pp-art-lens"/>
+      <circle cx="156" cy="96" r="17" class="pp-art-glass"/>
+      <path d="M148 89a10 10 0 0 1 9-5" class="pp-art-shine"/>
+      <path d="M175 115l17 17" class="pp-art-handle"/>
+      <circle cx="22" cy="52" r="4" class="pp-art-dot"/>
+      <circle cx="196" cy="40" r="3" class="pp-art-dot"/>
+      <path d="M190 64l4 4m0-4l-4 4" class="pp-art-spark"/>
+      <path d="M14 98l4 4m0-4l-4 4" class="pp-art-spark"/>
+    </svg>`;
+
+  registerView({
+    name: "home",
+    nav: { title: "Home", icon: "home", order: 10 },
+    html: `
+      <div class="ytt-search-row">
+        <form id="pp-home-form" class="list-search-bar">
+          <span class="list-search-icon">${ICONS.search}</span>
+          <input id="pp-home-input" class="list-search-input" type="text" placeholder="Search YouTube..." autocomplete="off" spellcheck="false">
+        </form>
+        ${yttViewToggleHTML()}
+      </div>
+      <div id="pp-home-chips" class="pp-fchips hidden"></div>
+      <div class="pp-view-head">
+        <h3 class="pp-view-title"><span class="pp-view-name">Recommended</span></h3>
+        <div class="pp-tools">
+          <button type="button" id="pp-home-refresh" class="delete-video-btn popup-refresh" title="Refresh">${ICONS.refresh}</button>
+        </div>
+      </div>
+      <ul id="pp-home" class="popup-list ytt-cardable"></ul>`,
     onShow() {
-      if (!browse.state) restoreBrowse();
+      if (!home.state) restoreFeed(HOME_KEY, home, loadHome, (saved) => (saved.opts.emptyText = homeEmpty));
     },
     bind() {
+      dragScroll($("pp-home-chips"));
+      $("pp-home-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const q = $("pp-home-input").value.trim();
+        if (!q) return;
+        $("pp-home-input").value = "";
+        $("pp-home-input").blur();
+        search(q);
+      });
+      $("pp-home-refresh").addEventListener("click", () => (home.state ? home.refresh() : loadHome()));
+    },
+  });
+
+  registerView({
+    name: "search",
+    nav: { title: "Search", icon: "search", order: 15 },
+    html: `
+      <div class="ytt-search-row">
+        <form id="pp-search-form" class="list-search-bar">
+          <span class="list-search-icon">${ICONS.search}</span>
+          <input id="pp-search-input" class="list-search-input" type="text" placeholder="Search YouTube..." autocomplete="off" spellcheck="false">
+          <button type="button" id="pp-search-clear" class="list-search-clear" title="Clear search" style="display:none">${ICONS.close}</button>
+        </form>
+        ${yttViewToggleHTML()}
+      </div>
+      <div id="pp-search-chips" class="pp-fchips hidden"></div>
+      <div id="pp-search-head" class="pp-view-head hidden">
+        <h3 class="pp-view-title"><span id="pp-results-title" class="pp-view-name"></span></h3>
+        <div class="pp-tools">
+          <button type="button" id="pp-refresh" class="delete-video-btn popup-refresh" title="Refresh">${ICONS.refresh}</button>
+        </div>
+      </div>
+      <ul id="pp-results" class="popup-list ytt-cardable"></ul>
+      <div id="pp-search-idle" class="pp-search-idle">
+        ${SEARCH_ART}
+        <p class="pp-empty-title">Search YouTube</p>
+        <span class="pp-empty-text">Videos, playlists and mixes. Play them here, add them to Up Next or save them to a playlist. Paste a playlist link to save the whole list.</span>
+      </div>`,
+    onShow() {
+      if (!results.state) restoreFeed(SEARCH_KEY, results, null, (saved) => setSearchMode(saved.opts.query));
+      if (!results.state && !$("pp-search-input").value) setTimeout(() => isActive("search") && $("pp-search-input").focus(), 0);
+    },
+    bind() {
+      dragScroll($("pp-search-chips"));
       $("pp-search-form").addEventListener("submit", (e) => {
         e.preventDefault();
         const q = $("pp-search-input").value.trim();
-        // A playlist link saves the playlist instead.
-        if (ytData.playlistIdFrom(q) && /list=|^(PL|OL|UU|FL|LL)/.test(q)) return window.pp.importPlaylist?.(q);
         if (q) search(q);
       });
       $("pp-search-input").addEventListener("input", () => {
         $("pp-search-clear").style.display = $("pp-search-input").value ? "flex" : "none";
       });
-      $("pp-search-clear").addEventListener("click", () => {
-        $("pp-search-input").value = "";
-        $("pp-search-clear").style.display = "none";
-        loadHome();
-      });
-      $("pp-refresh").addEventListener("click", () => {
-        const f = browse.state;
-        pane.scrollTop = 0;
-        if (!f) return loadHome();
-        browseLoad({ url: f.url, endpoint: f.endpoint, title: f.title, emptyText: f.emptyText, query: f.query });
-      });
+      $("pp-search-clear").addEventListener("click", clearSearch);
+      $("pp-refresh").addEventListener("click", () => results.refresh());
     },
   });
 
@@ -584,6 +987,9 @@
     conn.ontrack = (e) => {
       const video = $("pp-pic");
       video.srcObject = e.streams[0] || new MediaStream([e.track]);
+      // Chrome may pause (or not start) a muted video while it's hidden (the
+      // popup opens on Home): start it again whenever that happens.
+      video.onpause = () => video.srcObject && !document.hidden && video.play().catch(() => {});
       video.play().catch(() => {});
       video.onplaying = () => {
         streaming = true;
@@ -612,8 +1018,9 @@
     $("pp-pic").classList.add("hidden");
     if (pendingUrl) loadFrame(pendingUrl);
   }
+  let playerPort = null;
   function connectPlayer() {
-    const port = chrome.runtime.connect({ name: "popup-page" });
+    const port = (playerPort = chrome.runtime.connect({ name: "popup-page" }));
     port.onMessage.addListener((msg) => {
       if (msg.type === "load") {
         // Something new to play: show it. Reopening the popup (sync) just
@@ -644,6 +1051,35 @@
     // The background restarts now and then; reconnect so it knows we're here.
     port.onDisconnect.addListener(() => setTimeout(connectPlayer, 500));
   }
+
+  // Floating Mode (Alt+F, as on YouTube): the video in an always-on-top
+  // picture-in-picture window that keeps going after the popup closes. A
+  // picture-in-picture window belongs to the page that opened it, and this
+  // popup's page ends when it closes, so the float comes from a small window
+  // of its own (float/float.html): it shows the live picture and floats it
+  // with one click there. Alt+F again closes it.
+  const floatWindow = () =>
+    (chrome.extension?.getViews?.() || []).find((w) => {
+      try { return w.location.pathname.endsWith("/float/float.html"); } catch { return false; }
+    });
+  async function toggleFloating() {
+    const open = floatWindow();
+    if (open) {
+      open.close();
+      return toast("Floating player", "Closed", ICONS.pip);
+    }
+    const playing = !!navBtns.player?.classList.contains("is-playing") || !$("pp-now").classList.contains("hidden");
+    if (!playing) return toast("Floating player", "Play something first", ICONS.pip);
+    const w = 480, h = 300;
+    const left = Math.round((screen.availLeft || 0) + screen.availWidth - w - 24);
+    const top = Math.round((screen.availTop || 0) + screen.availHeight - h - 24);
+    try {
+      await chrome.windows.create({ url: chrome.runtime.getURL("float/float.html"), type: "popup", width: w, height: h, left, top, focused: true });
+    } catch (e) {
+      toast("Couldn't open the floating player", e.message || "Try again", ICONS.close);
+    }
+  }
+  const floatTitle = () => `Floating player: keeps playing on top after the popup closes${keybindSettings.toggleFloating ? ` (${keybindSettings.toggleFloating})` : ""}`;
 
   async function play(v, startAt = 0) {
     await send({ action: "PLAYER_PLAY", video: v, startAt });
@@ -744,7 +1180,7 @@
         <div class="popup-embed">
           <img id="pp-poster" alt="">
           <iframe id="pp-embed" class="hidden" inert tabindex="-1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
-          <video id="pp-pic" class="hidden" muted autoplay playsinline disablepictureinpicture></video>
+          <video id="pp-pic" class="hidden" muted playsinline disablepictureinpicture></video>
         </div>
         <div class="popup-now-meta">
           <span id="pp-title" class="video-title"></span>
@@ -762,6 +1198,7 @@
         <div class="pp-volume">
           <button class="ctrl-btn sm" id="pp-mute" title="Mute">${ICONS.volume}</button>
           <input id="pp-vol" class="pp-range" type="range" min="0" max="1" step="0.05" aria-label="Volume">
+          <button class="ctrl-btn sm" id="pp-float" title="Floating player">${ICONS.pip}</button>
         </div>
         <div class="pp-actions">
           <button class="small-action-btn secondary" id="pp-show">${ICONS.external} Open on YouTube</button>
@@ -782,14 +1219,16 @@
       <div id="pp-comments" class="pp-comments tab-off"></div>`,
     onShow() {
       if (pendingUrl && !streaming) waitForStream(pendingUrl);
+      const pic = $("pp-pic");
+      if (pic.srcObject && pic.paused) pic.play().catch(() => {});
       if (!$("pp-empty").childElementCount) {
         $("pp-empty").append(
           emptyState({
             icon: "music",
             title: "Nothing playing",
-            text: "Pick a video from Browse, a channel, a playlist or your history. It keeps playing when you close this popup.",
+            text: "Pick a video from Home, Search, a channel, a playlist or your history. It keeps playing when you close this popup.",
             actions: [
-              { label: "Browse YouTube", primary: true, onClick: () => showView("browse") },
+              { label: "Home", primary: true, onClick: () => showView("home") },
               { label: "Playlists", onClick: () => showView("playlists") },
             ],
           }),
@@ -871,6 +1310,9 @@
         else setVolume(Math.round(Math.min(1, Math.max(0, +$("pp-vol").value + vol)) * 100) / 100);
       });
       $("pp-show").addEventListener("click", () => send({ action: "PLAYER_SHOW" }));
+      $("pp-float").addEventListener("click", toggleFloating);
+      $("pp-float").addEventListener("mouseenter", () => ($("pp-float").title = floatTitle()));
+      setInterval(() => $("pp-float").classList.toggle("on", !!floatWindow()), 1000);
       $("pp-stop").addEventListener("click", () => send({ action: "PLAYER_STOP" }).then(refreshPlayer));
       setInterval(() => {
         if (isActive("player") || navBtns.player.classList.contains("is-playing")) refreshPlayer();
@@ -892,7 +1334,7 @@
   // hooks here too (playlistName, openPlaylist, importPlaylist).
   window.pp = {
     ICONS, send, el, $, toast, iconBtn, messageRow, emptyState, videoRow, play, enqueue,
-    registerView, showView, isActive, makeFeed,
+    registerView, showView, isActive, makeFeed, dragScroll,
     get pane() { return pane; },
     refreshPlayer() { lastQueueKey = ""; return refreshPlayer(); },
   };

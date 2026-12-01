@@ -10,6 +10,12 @@
     "getAvailableQualityLevels", "getPlaybackQuality", "setPlaybackQualityRange",
     "getAvailablePlaybackRates", "getPlaybackRate", "setPlaybackRate",
     "getOption", "setOption", "loadModule", "unloadModule",
+    // The floating player changes video in place (its floating window would
+    // close if the frame reloaded).
+    "loadVideoById",
+    // Volume through the player (0-100), not the <video>: YouTube lowers the
+    // element's volume per video for loudness normalisation.
+    "getVolume", "setVolume", "isMuted", "mute", "unMute",
   ]);
   window.addEventListener("message", (e) => {
     const call = e.source === window && e.data?.yttPlayerCall;

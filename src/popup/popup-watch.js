@@ -7,7 +7,7 @@
 // player itself.
 
 (() => {
-  const { ICONS, el, $, send, toast } = window.pp;
+  const { ICONS, el, $, send, toast, dragScroll } = window.pp;
   const fmtCount = (n) => (n == null || isNaN(n) ? "" : new Intl.NumberFormat(undefined, { notation: "compact", maximumFractionDigits: 1 }).format(n));
   // Exact up to a million (so a like or dislike visibly moves it), short after.
   const fmtExact = (n) =>
@@ -82,48 +82,6 @@
       const b = e.target.closest(".pp-tab");
       if (b) setTab(b.dataset.tab);
     });
-  }
-
-  // Drag the row sideways with the mouse (touch already scrolls it); the
-  // wheel scrolls it too. A drag doesn't count as a click on a button.
-  function dragScroll(row) {
-    let start = null;
-    let moved = false;
-    row.addEventListener("pointerdown", (e) => {
-      if (e.pointerType !== "mouse" || e.button !== 0 || row.scrollWidth <= row.clientWidth) return;
-      start = { x: e.clientX, left: row.scrollLeft, id: e.pointerId };
-      moved = false;
-    });
-    row.addEventListener("pointermove", (e) => {
-      if (!start || e.pointerId !== start.id) return;
-      const dx = e.clientX - start.x;
-      if (!moved && Math.abs(dx) < 5) return;
-      if (!moved) {
-        moved = true;
-        row.setPointerCapture(e.pointerId);
-        row.classList.add("dragging");
-      }
-      row.scrollLeft = start.left - dx;
-    });
-    const end = () => {
-      start = null;
-      row.classList.remove("dragging");
-    };
-    row.addEventListener("pointerup", end);
-    row.addEventListener("pointercancel", end);
-    row.addEventListener("click", (e) => {
-      if (moved) {
-        e.stopPropagation();
-        e.preventDefault();
-        moved = false;
-      }
-    }, true);
-    row.addEventListener("wheel", (e) => {
-      if (row.scrollWidth <= row.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      const before = row.scrollLeft;
-      row.scrollLeft += e.deltaY;
-      if (row.scrollLeft !== before) e.preventDefault();
-    }, { passive: false });
   }
 
   const currentVideo = () => ({

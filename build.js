@@ -26,6 +26,7 @@ const JS_FILES = [
     'shared/db.js',
     'shared/dropdown.js',
     'shared/glass-auto.js',
+    'shared/view-mode.js',
     'shared/suggestions.js',
     'shared/focus-mode.js',
     'shared/playlist-picker.js',
@@ -96,6 +97,7 @@ const CSS_FILES = [
     'src/shared/theme.css',
     'src/shared/modal.css',
     'src/shared/dropdown.css',
+    'src/shared/view-mode.css',
     'src/stats-tracker/toggle-button.css',
     'src/stats-tracker/sidebar.css',
     'src/stats-tracker/dashboard.css',
@@ -188,7 +190,7 @@ for (const file of CSS_FILES.filter((f) => !f.endsWith('responsive.css'))) {
 fs.writeFileSync(path.join(DIST_DIR, 'popup', 'sheet.css'), popupCss, 'utf-8');
 fs.rmSync(path.join(DIST_DIR, 'popup', 'popup-bootstrap.js'), { force: true }); // lives in the bundle
 
-for (const dir of ['offscreen', 'vendor/glass-scroll', 'ad-blocker']) {
+for (const dir of ['offscreen', 'vendor/glass-scroll', 'ad-blocker', 'float']) {
     fs.mkdirSync(path.join(DIST_DIR, dir), { recursive: true });
     for (const f of fs.readdirSync(path.join(SRC_DIR, dir))) {
         fs.copyFileSync(path.join(SRC_DIR, dir, f), path.join(DIST_DIR, dir, f));

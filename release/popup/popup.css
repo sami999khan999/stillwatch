@@ -259,15 +259,35 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
 .pp-pl-blank {
   display: flex; align-items: center; justify-content: center; color: var(--stats-text-secondary);
 }
+/* Select checkbox on a picture: a solid dark chip with a clear white ring,
+   readable on any thumbnail; picked, it fills red with a tick that pops in.
+   While selecting, unpicked pictures dim a little so the picked ones stand out. */
 .pp-check {
-  position: absolute; left: 6px; top: 6px; width: 20px; height: 20px; border-radius: 6px; box-sizing: border-box;
-  border: 2px solid #fff; background: rgba(0, 0, 0, 0.45);
+  position: absolute; left: 6px; top: 6px; z-index: 2;
+  width: 22px; height: 22px; border-radius: 7px; box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  background: rgba(10, 10, 10, 0.55);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+  transition: background 0.18s, border-color 0.18s, transform 0.18s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-.picked .pp-check { background: var(--stats-primary); border-color: var(--stats-primary); }
+.history-item:hover .pp-check { background: rgba(10, 10, 10, 0.75); transform: scale(1.06); }
+.picked .pp-check {
+  background: var(--stats-primary); border-color: var(--stats-primary);
+  box-shadow: 0 2px 10px rgba(255, 0, 51, 0.55), 0 0 0 2px rgba(255, 255, 255, 0.9);
+  transform: scale(1.08);
+}
 .picked .pp-check::after {
-  content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px;
-  border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+  content: ""; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px;
+  border: solid #fff; border-width: 0 2.5px 2.5px 0; border-radius: 1px;
+  transform: rotate(45deg); animation: pp-tick 0.22s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
+@keyframes pp-tick { from { transform: rotate(45deg) scale(0); opacity: 0; } to { transform: rotate(45deg) scale(1); opacity: 1; } }
+/* Selecting: the unpicked pictures dim, the picked get a red ring */
+.history-item:has(.pp-check) .history-thumb,
+.history-item:has(.pp-check) .pp-pl-blank { transition: filter 0.2s, box-shadow 0.2s; }
+.history-item:has(.pp-check):not(.picked) .history-thumb { filter: brightness(0.7) saturate(0.85); }
+.history-item:has(.pp-check):not(.picked):hover .history-thumb { filter: brightness(0.85); }
+.history-item.picked .history-thumb { box-shadow: 0 0 0 2px var(--stats-primary); }
 .popup-list .history-item.picked { background: var(--stats-card-accent-bg); }
 .pp-pl-play { justify-content: flex-start; margin: 0 0 12px; }
 .pp-pl-play .header-pill-btn:disabled { opacity: 0.4; pointer-events: none; }
@@ -282,7 +302,7 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
 .ytt-popup .header-actions > #nav-player.is-playing { display: flex !important; }
 .pp-nav-menu { width: auto; cursor: default; }
 .pp-nav-menu .dropdown-menu {
-  left: auto; right: 0; width: 230px; max-height: 470px; overflow-y: auto;
+  left: auto; right: 0; width: 230px; max-height: 540px; overflow-y: auto;
   transform-origin: top right;
   display: flex; flex-direction: column; gap: 4px;
 }
@@ -293,7 +313,23 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
 .pp-nav-menu .dropdown-item.active:hover { background: var(--stats-card-accent-bg); color: var(--stats-primary); }
 .pp-nav-menu .dropdown-item svg { width: 18px; height: 18px; flex-shrink: 0; }
 .pp-nav-menu .dropdown-item .pp-key { margin-left: auto; font-size: 11px; opacity: 0.6; font-family: "Roboto Mono", monospace; }
-.pp-nav-menu .pp-menu-sep { height: 1px; background: var(--stats-border); margin: 6px 4px; }
+/* Group labels: a red tick, the name, and a rule running to the edge */
+.pp-nav-menu .pp-menu-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px 4px; user-select: none;
+  font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--stats-text-secondary);
+}
+.pp-nav-menu .pp-menu-head::before {
+  content: ""; width: 3px; height: 12px; border-radius: 2px; flex-shrink: 0;
+  background: var(--stats-primary); box-shadow: 0 0 8px rgba(255, 0, 51, 0.45);
+}
+.pp-nav-menu .pp-menu-head::after {
+  content: ""; flex: 1; height: 1px; margin-left: 2px;
+  background: linear-gradient(to right, var(--stats-border), transparent);
+}
+html[dark] .pp-nav-menu .pp-menu-head::after { background: linear-gradient(to right, rgba(255, 255, 255, 0.14), transparent); }
+.pp-nav-menu .pp-menu-head:not(:first-child) { margin-top: 8px; }
 .pp-nav-menu.open #pp-menu-btn { color: var(--stats-primary); background: rgba(255, 0, 51, 0.1); }
 .pp-nav-menu .dropdown-item.is-playing::after {
   content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--stats-primary); margin-left: 6px;
@@ -513,3 +549,52 @@ html:not([dark]) .pp-cm-link { color: #065fd4; }
 }
 .pp-sort:hover { background: var(--stats-btn-hover); }
 .pp-sort.on { background: var(--stats-text-primary); border-color: var(--stats-text-primary); color: var(--stats-bg); }
+
+/* ─── Home / Search: YouTube's filter chips over a feed ─── */
+.pp-fchips {
+  display: flex; gap: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+  margin: 0 -20px 14px; padding: 0 20px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 24px), transparent);
+          mask-image: linear-gradient(to right, transparent 0, #000 20px, #000 calc(100% - 24px), transparent);
+}
+.pp-fchips::-webkit-scrollbar { display: none; }
+.pp-fchips.dragging { cursor: grabbing; user-select: none; }
+.pp-fchips.dragging * { pointer-events: none; }
+.pp-fchip {
+  flex-shrink: 0; height: 30px; padding: 0 12px; border: none; border-radius: 8px; white-space: nowrap;
+  background: var(--stats-btn-bg); color: var(--stats-text-primary);
+  font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: background 0.2s, color 0.2s;
+}
+.pp-fchip:hover { background: var(--stats-btn-hover); }
+.pp-fchip.on, .pp-fchip.on:hover { background: var(--stats-text-primary); color: var(--stats-bg); }
+.pp-fchip:focus-visible { outline: 2px solid var(--stats-primary); outline-offset: 1px; }
+.ytt-search-row + .pp-fchips { margin-top: -2px; }
+
+/* The layout switch in a list header */
+.pp-view-head .ytt-view-toggle { margin-right: 2px; }
+
+/* YouTube playlist cards: the count reads "43" or "Mix" */
+.pp-yt-pl .pp-pl-count b { font-size: 11px; font-weight: 700; }
+
+/* ─── Search before searching ─── */
+.pp-search-idle {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+  padding: 28px 16px 12px;
+}
+.pp-idle-art { width: 210px; height: auto; margin-bottom: 10px; overflow: visible; }
+.pp-art-shadow { fill: var(--stats-text-primary); opacity: 0.06; }
+.pp-art-card { fill: var(--stats-card-bg); stroke: var(--stats-border); stroke-width: 2; }
+.pp-art-screen { fill: var(--stats-chart-bar-bg); stroke: var(--stats-border); stroke-width: 1.5; }
+.pp-art-accent { fill: var(--stats-primary); }
+.pp-art-line { fill: var(--stats-text-secondary); opacity: 0.35; }
+.pp-art-line.soft { opacity: 0.18; }
+.pp-art-lens { fill: var(--stats-bg); stroke: var(--stats-primary); stroke-width: 6; }
+.pp-art-glass { fill: var(--stats-primary); opacity: 0.12; }
+.pp-art-shine { stroke: var(--stats-primary); stroke-width: 3; stroke-linecap: round; opacity: 0.7; }
+.pp-art-handle { stroke: var(--stats-primary); stroke-width: 9; stroke-linecap: round; }
+.pp-art-dot { fill: var(--stats-primary); opacity: 0.45; }
+.pp-art-spark { stroke: var(--stats-text-secondary); stroke-width: 2; stroke-linecap: round; opacity: 0.5; }
+.pp-search-idle .pp-empty-text { max-width: 300px; }
+
+/* Floating player button: lit while the picture is floating */
+#pp-float.on { color: var(--stats-primary); }

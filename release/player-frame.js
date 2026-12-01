@@ -13,6 +13,12 @@
   // between the popup and the background.
   let startAt = +params.get("ytt_start") || 0;
   let holdPaused = params.has("ytt_paused");
+  // ytt_host=float: the floating player window hosts this frame and it plays
+  // for real (role "bg"). It changes video in place (load-video), so these
+  // replace what the page's URL and headings say.
+  const host = params.get("ytt_host");
+  let loadedId = null;
+  let loadedMeta = null;
 
   // Make the player fill the frame; hide the rest of the page.
   const style = document.createElement("style");
@@ -62,11 +68,13 @@
     return {
       adShowing: ad,
       role,
-      videoId: params.get("v"),
+      videoId: loadedId || params.get("v"),
       title:
+        loadedMeta?.title ||
         document.querySelector("ytd-watch-metadata h1")?.textContent?.trim() ||
         document.title.replace(/ - YouTube$/, ""),
       channel:
+        loadedMeta?.channel ||
         document.querySelector("ytd-video-owner-renderer #channel-name a")?.textContent?.trim() ||
         document.querySelector('span[itemprop="author"] link[itemprop="name"]')?.getAttribute("content") ||
         document.querySelector(".ytp-title-channel-name, .ytp-ce-channel-title")?.textContent?.trim() ||
@@ -74,8 +82,10 @@
       paused: v ? v.paused : true,
       currentTime: contentTime,
       duration: v && !ad && isFinite(v.duration) ? v.duration : 0,
-      volume: v ? v.volume : 1,
-      muted: v ? v.muted : false,
+      // YouTube's own volume setting when known: the element's is that times
+      // the video's loudness normalisation, so it differs from video to video.
+      volume: ytVolume != null ? ytVolume / 100 : v ? v.volume : 1,
+      muted: ytMuted != null ? ytMuted : v ? v.muted : false,
       options,
     };
   }
@@ -136,7 +146,7 @@
     } else if (msg.cmd === "set-quality") {
       await callPlayer("setPlaybackQualityRange", msg.quality, msg.quality);
       // The video's source changes underneath: give the popup a fresh picture.
-      if (streamSid) setTimeout(() => streamSid && startStream(streamSid), 1200);
+      setTimeout(() => [...streams.keys()].forEach(startStream), 1200);
     } else if (msg.cmd === "set-captions") {
       const base = captionTracks.find((t) => trackKey(t) === msg.key);
       if (base) {
@@ -161,11 +171,11 @@
     try { port.postMessage({ type: "status", status: status() }); } catch {}
   };
 
-  // The picture, streamed to the popup over a local WebRTC connection, so
-  // opening the popup shows the playing video at once instead of loading
-  // YouTube again. Only the background frame sends; no audio goes (it plays here).
-  let pc = null;
-  let streamSid = null;
+  // The picture, streamed over local WebRTC connections, so the popup (and
+  // the floating player window) show the playing video at once instead of
+  // loading YouTube again. One connection per viewer, by its stream id. Only
+  // the background frame sends; no audio goes (it plays here).
+  const streams = new Map(); // sid -> RTCPeerConnection
   const iceDone = (conn) =>
     conn.iceGatheringState === "complete"
       ? Promise.resolve()
@@ -173,17 +183,21 @@
           const t = setTimeout(r, 1500);
           conn.addEventListener("icegatheringstatechange", () => conn.iceGatheringState === "complete" && (clearTimeout(t), r()));
         });
-  function stopStream() {
-    try { pc?.close(); } catch {}
-    pc = null;
-    streamSid = null;
+  // Stop one viewer's stream, or all of them.
+  function stopStream(sid) {
+    for (const [id, conn] of streams) {
+      if (sid && id !== sid) continue;
+      try { conn.close(); } catch {}
+      streams.delete(id);
+    }
   }
   async function startStream(sid) {
-    stopStream();
+    stopStream(sid);
     const v = getVideo();
     if (!v?.captureStream) return port.postMessage({ type: "stream-error", sid });
-    streamSid = sid;
-    const conn = (pc = new RTCPeerConnection());
+    const conn = new RTCPeerConnection();
+    streams.set(sid, conn);
+    const live = () => streams.get(sid) === conn;
     const stream = v.captureStream();
     const sender = conn.addTransceiver("video", { direction: "sendonly", streams: [stream] }).sender;
     // The track changes when the source does (an ad, then the video).
@@ -195,13 +209,13 @@
     stream.addEventListener("addtrack", attach);
     v.addEventListener("loadeddata", attach);
     // If the picture's track ends (the player swapped its source), start over.
-    const watchTrack = () => sender.track?.addEventListener("ended", () => pc === conn && setTimeout(() => pc === conn && startStream(sid), 500), { once: true });
+    const watchTrack = () => sender.track?.addEventListener("ended", () => live() && setTimeout(() => live() && startStream(sid), 500), { once: true });
     watchTrack();
     stream.addEventListener("addtrack", watchTrack);
     try {
       await conn.setLocalDescription(await conn.createOffer());
       await iceDone(conn);
-      if (pc === conn) port.postMessage({ type: "stream-offer", sid, sdp: conn.localDescription.sdp });
+      if (live()) port.postMessage({ type: "stream-offer", sid, sdp: conn.localDescription.sdp });
     } catch {
       port.postMessage({ type: "stream-error", sid });
     }
@@ -212,10 +226,19 @@
     if (role === "bg") {
       if (msg.cmd === "stream-start") return void startStream(msg.sid);
       if (msg.cmd === "stream-answer") {
-        if (pc && msg.sid === streamSid) pc.setRemoteDescription({ type: "answer", sdp: msg.sdp }).catch(() => {});
+        streams.get(msg.sid)?.setRemoteDescription({ type: "answer", sdp: msg.sdp }).catch(() => {});
         return;
       }
-      if (msg.cmd === "stream-stop") return void stopStream();
+      if (msg.cmd === "stream-stop") return void stopStream(msg.sid);
+      if (msg.cmd === "load-video") {
+        // Next video without reloading the frame (a floating video survives).
+        loadedId = msg.id;
+        loadedMeta = msg.video || null;
+        startAt = 0;
+        holdPaused = false;
+        callPlayer("loadVideoById", { videoId: msg.id, startSeconds: Math.floor(msg.start || 0) });
+        return void push();
+      }
       if (/^set-(rate|quality|captions)$/.test(msg.cmd)) return void setOption(msg).then(push);
     }
     switch (msg.cmd) {
@@ -224,11 +247,60 @@
       case "pause": v?.pause(); break;
       case "seek": if (v) v.currentTime = msg.time; break;
       case "skip": if (v) v.currentTime = Math.max(0, v.currentTime + msg.seconds); break;
-      case "volume": if (v && role !== "popup") { v.volume = msg.volume; v.muted = msg.volume === 0; } break;
+      case "volume": if (role !== "popup") setVolume(msg.volume); break;
       case "next": document.querySelector(".ytp-next-button")?.click(); break;
     }
     push();
   });
+
+  // ─── Volume ───
+  // Set and read through YouTube's player (0-100) so its loudness
+  // normalisation stays in place: writing the element's volume directly
+  // skipped it (louder than YouTube plays it), and reading it showed the
+  // normalised level, lower than what was chosen. The chosen level comes
+  // with every new frame (ytt_vol) so the next video plays at it too.
+  let ytVolume = null;
+  let ytMuted = null;
+  async function setVolume(level) {
+    const pct = Math.round(Math.min(1, Math.max(0, +level || 0)) * 100);
+    ytVolume = pct;
+    ytMuted = pct === 0;
+    // Is YouTube's player there? (mute/unMute/setVolume return nothing even
+    // when they work, so ask for something that has an answer.)
+    const ready = typeof (await callPlayer("getVolume")) === "number";
+    const v = getVideo();
+    if (ready) {
+      await callPlayer(pct === 0 ? "mute" : "unMute");
+      if (pct > 0) await callPlayer("setVolume", pct);
+      // The element follows the player; only its mute flag is ours to match.
+      if (v) v.muted = pct === 0;
+    } else if (v) {
+      // No player to ask: the element is all there is. Never above its
+      // current level, so YouTube's normalisation isn't undone (no boost).
+      v.muted = pct === 0;
+      if (pct / 100 < v.volume) v.volume = pct / 100;
+    }
+    push();
+  }
+  if (role !== "popup") {
+    setInterval(async () => {
+      const [vol, muted] = await Promise.all([callPlayer("getVolume"), callPlayer("isMuted")]);
+      if (typeof vol === "number") ytVolume = vol;
+      if (typeof muted === "boolean") ytMuted = muted;
+    }, 1000);
+    const wanted = params.get("ytt_vol");
+    if (wanted !== null) {
+      // Once the player exists; YouTube may apply its own remembered level
+      // as the video starts, so set it again a moment later.
+      let applied = 0;
+      document.addEventListener("loadedmetadata", (e) => {
+        if (e.target.tagName !== "VIDEO" || applied > 1) return;
+        applied++;
+        setVolume(+wanted / 100);
+        setTimeout(() => setVolume(+wanted / 100), 1200);
+      }, true);
+    }
+  }
 
   // Status heartbeat; also counts the time toward the tracker's history.
   setInterval(() => {
@@ -258,7 +330,7 @@
     if (e.target.tagName !== "VIDEO") return;
     // The picture frame is silent. YouTube may remember that mute for the
     // whole site, so the background player undoes it.
-    e.target.muted = role === "popup";
+    e.target.muted = role === "popup" || (role !== "popup" && ytMuted === true);
     if (!holdPaused) e.target.play().catch(() => {});
   }, true);
   document.addEventListener("playing", (e) => {
@@ -268,4 +340,64 @@
   }, true);
   // Seek as soon as the video can, not on the next heartbeat.
   document.addEventListener("loadeddata", () => { status(); push(); }, true);
+
+  // ─── Hosted by the floating player window ───
+  // Picture-in-picture has to be started by a click in the frame that owns
+  // the video, so the button is here, over the player. The window is told
+  // when the video floats (it tucks itself away) and when it comes back.
+  if (host === "float") {
+    const parentOrigin = anc[0];
+    const tell = (what, extra = {}) => window.parent.postMessage({ yttFloat: what, ...extra }, parentOrigin);
+    const css = document.createElement("style");
+    css.textContent = `
+      #ytt-float-btn {
+        position: fixed; z-index: 2147483647; top: 14px; left: 50%; transform: translateX(-50%);
+        display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px 0 14px;
+        border: none; border-radius: 100px; cursor: pointer;
+        background: #ff0033; color: #fff; font: 700 14px/1 "Roboto", system-ui, sans-serif;
+        box-shadow: 0 6px 22px rgba(255, 0, 51, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.15);
+        transition: transform 0.15s, filter 0.15s;
+      }
+      #ytt-float-btn:hover { filter: brightness(1.08); transform: translateX(-50%) scale(1.04); }
+      #ytt-float-btn svg { width: 20px; height: 20px; }
+      #ytt-float-btn[hidden] { display: none; }
+    `;
+    const btn = document.createElement("button");
+    btn.id = "ytt-float-btn";
+    btn.type = "button";
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><rect x="11.5" y="11" width="8" height="6" rx="1.2" fill="currentColor"/></svg><span>Float on top</span>`;
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const v = getVideo();
+      if (!v) return;
+      try {
+        holdPaused = false;
+        if (v.paused) await v.play().catch(() => {});
+        v.disablePictureInPicture = false;
+        await v.requestPictureInPicture();
+      } catch (err) {
+        tell("error", { message: String(err?.message || err) });
+      }
+    });
+    const mount = () => {
+      (document.head || document.documentElement).appendChild(css);
+      document.documentElement.appendChild(btn);
+    };
+    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", mount, { once: true }) : mount();
+    document.addEventListener("enterpictureinpicture", () => { btn.hidden = true; tell("floating"); }, true);
+    document.addEventListener("leavepictureinpicture", () => { btn.hidden = false; tell("left"); }, true);
+    document.addEventListener("loadeddata", (e) => e.target.tagName === "VIDEO" && tell("ready"), true);
+    // The window's own "bring it back" button.
+    window.addEventListener("message", (e) => {
+      if (e.origin === parentOrigin && e.data?.yttFloat === "exit") document.exitPictureInPicture().catch(() => {});
+    });
+    // The floating video's next / previous buttons step through our queue.
+    const media = () => {
+      try {
+        navigator.mediaSession.setActionHandler("nexttrack", () => chrome.runtime.sendMessage({ action: "PLAYER_NEXT" }).catch(() => {}));
+        navigator.mediaSession.setActionHandler("previoustrack", () => chrome.runtime.sendMessage({ action: "PLAYER_PREV" }).catch(() => {}));
+      } catch {}
+    };
+    document.addEventListener("playing", (e) => e.target.tagName === "VIDEO" && setTimeout(media, 500), true);
+  }
 })();

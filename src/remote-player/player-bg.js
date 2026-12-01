@@ -16,14 +16,36 @@ let bgLoading = false;      // an offscreen load is in flight
 let popupPage = null;       // port from the popup page: set while it's open
 let popupFrame = null;      // port from the popup's picture frame
 let mirrorId = null;        // video the picture frame was last told to load
-let streamSid = null;       // the picture stream being set up for the open popup
+let floatPage = null;       // port from the floating player window: set while it's open
+// While the floating player window is open, it plays for real: its YouTube
+// frame becomes the player (bgPort) and the offscreen one is closed. Closing
+// the window hands playback back to the offscreen player at the same spot.
+let floatFrame = null;      // that window's YouTube frame, once connected
+let floatHosting = false;   // the window has taken over playback
+let floatLast = null;       // its latest status (to hand back from)
+let handoff = null;         // { at, time, paused }: where the offscreen player was
+let floatPrev = null;       // the offscreen player's port, until the window's plays
+const streamTo = new Map(); // stream id -> the viewer's port (popup, float window)
 let playingVideo = null;    // { id, title, channel } of what the background plays
 
-// Ask the background frame to stream its picture to the open popup.
-function requestStream() {
-  if (!popupPage || !bgPort) return;
-  streamSid = Math.random().toString(36).slice(2);
-  bgPort.postMessage({ cmd: "stream-start", sid: streamSid });
+// Ask the background frame to stream its picture to a viewer (the popup or
+// the floating player window), or to every open viewer. Each gets its own
+// stream id; a new request replaces that viewer's old stream.
+function requestStream(port) {
+  if (!bgPort) return;
+  for (const viewer of port ? [port] : [popupPage, floatPage].filter(Boolean)) {
+    stopStreamFor(viewer);
+    const sid = Math.random().toString(36).slice(2);
+    streamTo.set(sid, viewer);
+    bgPort.postMessage({ cmd: "stream-start", sid });
+  }
+}
+function stopStreamFor(viewer) {
+  for (const [sid, p] of streamTo) {
+    if (p !== viewer) continue;
+    streamTo.delete(sid);
+    bgPort?.postMessage({ cmd: "stream-stop", sid });
+  }
 }
 
 async function getPlayerState() {
@@ -51,8 +73,15 @@ async function ensureOffscreen() {
 
 // Watch-page URL for a player frame. The frame seeks to ytt_start itself
 // (YouTube's &t= isn't reliable) and stays paused with ytt_paused.
+// The playing frame also gets the chosen volume (0-100), so every new video
+// starts at it.
+let savedVolume = null;
+chrome.storage.local.get("ytt_player_volume").then((r) => {
+  if (typeof r.ytt_player_volume === "number") savedVolume = r.ytt_player_volume;
+}).catch(() => {});
 function frameUrl(role, id, startAt = 0, paused = false) {
   let url = `https://www.youtube.com/watch?v=${id}&ytt_frame=${role}`;
+  if (role === "bg" && savedVolume != null) url += `&ytt_vol=${savedVolume}`;
   if (startAt > 2) url += `&ytt_start=${Math.floor(startAt)}`;
   if (paused) url += "&ytt_paused=1";
   return url;
@@ -64,6 +93,19 @@ async function bgOpen(video, startAt = 0) {
   if (bgPort && bgStatus?.videoId === video.id) {
     bgPort.postMessage({ cmd: "seek", time: startAt });
     bgPort.postMessage({ cmd: "play" });
+    return;
+  }
+  // The floating window plays: change video in its frame, without reloading
+  // it (that would close the floating video).
+  if (floatHosting && floatFrame && bgPort === floatFrame) {
+    bgStatus = null;
+    floatFrame.postMessage({ cmd: "load-video", id: video.id, start: startAt, video });
+    return;
+  }
+  // The window is open but its player hasn't started yet: load this there.
+  if (floatPage && !floatFrame) {
+    handoff = { at: Date.now(), time: startAt, paused: false };
+    floatPage.postMessage({ type: "load", video, url: `${frameUrl("bg", video.id, startAt)}&ytt_host=float` });
     return;
   }
   bgLoading = true;
@@ -125,7 +167,9 @@ async function playerStop() {
   bgStatus = null;
   bgLoading = false;
   mirrorId = null;
+  floatHosting = false; // stopping: the closing window hands nothing back
   popupPage?.postMessage({ type: "stop" });
+  floatPage?.postMessage({ type: "stop" });
   if (await chrome.offscreen.hasDocument()) await chrome.offscreen.closeDocument();
   await setPlayerState({ queue: [], index: -1, lastTime: 0 });
 }
@@ -162,22 +206,50 @@ let pictureStatus = null;
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name === "player-frame:bg") {
+    // The floating window's frame: it plays now, so the offscreen one stops
+    // (once this one really plays; until then it's kept in floatPrev).
+    const fromFloat = /[?&]ytt_host=float\b/.test(port.sender?.url || "");
+    if (fromFloat) {
+      if (bgPort && bgPort !== floatFrame) floatPrev = bgPort;
+      floatFrame = port;
+      floatHosting = true;
+    }
     bgPort = port;
     bgLoading = false;
     port.onMessage.addListener((msg) => {
+      // During a handover to the floating window the outgoing player still
+      // talks for a moment: only the current one counts.
+      if (port !== bgPort && (msg.type === "status" || msg.type === "ended")) return;
       if (msg.type === "status") {
         bgStatus = msg.status;
         bgStatusAt = Date.now();
+        if (port === floatFrame) {
+          floatLast = msg.status;
+          // Once it really plays (Chrome may hold back its autoplay until
+          // the "Float on top" click), the offscreen player stops and this
+          // one jumps to where that had got to. Paused at handoff: at once.
+          const s = msg.status;
+          if (handoff && s.duration > 0 && !s.adShowing && (!s.paused || handoff.paused)) {
+            const target = handoff.paused ? handoff.time : handoff.time + (Date.now() - handoff.at) / 1000;
+            if (Math.abs(s.currentTime - target) > 2) port.postMessage({ cmd: "seek", time: target });
+            handoff = null;
+            floatPrev = null;
+            chrome.offscreen.hasDocument().then((has) => has && floatFrame === port && chrome.offscreen.closeDocument()).catch(() => {});
+          }
+        }
         savePosition(msg.status);
         syncPicture(pictureStatus);
       } else if (msg.type === "ended") onEnded();
-      else if (msg.type === "stream-offer" && msg.sid === streamSid) popupPage?.postMessage({ type: "stream-offer", sdp: msg.sdp, sid: msg.sid });
-      else if (msg.type === "stream-error" && msg.sid === streamSid) popupPage?.postMessage({ type: "stream-failed" });
+      else if (msg.type === "stream-offer") streamTo.get(msg.sid)?.postMessage({ type: "stream-offer", sdp: msg.sdp, sid: msg.sid });
+      else if (msg.type === "stream-error") streamTo.get(msg.sid)?.postMessage({ type: "stream-failed" });
     });
-    // A new video loads a new frame: stream that one.
+    // A new video loads a new frame: stream that one (its old streams died
+    // with the old frame).
+    streamTo.clear();
     requestStream();
     port.onDisconnect.addListener(() => {
       if (bgPort === port) { bgPort = null; bgStatus = null; }
+      if (floatFrame === port) floatFrame = null;
     });
   } else if (port.name === "player-frame:popup") {
     popupFrame = port;
@@ -192,14 +264,11 @@ chrome.runtime.onConnect.addListener((port) => {
     popupPage = port;
     mirrorId = null;
     showCurrentInPopup();
-    requestStream();
-    port.onMessage.addListener((msg) => {
-      if (msg.type === "stream-answer" && msg.sid === streamSid) bgPort?.postMessage({ cmd: "stream-answer", sdp: msg.sdp, sid: msg.sid });
-    });
+    requestStream(port);
+    port.onMessage.addListener((msg) => viewerMessage(port, msg));
     port.onDisconnect.addListener(() => {
+      stopStreamFor(port);
       if (popupPage !== port) return;
-      bgPort?.postMessage({ cmd: "stream-stop" });
-      streamSid = null;
       popupPage = null;
       popupFrame = null;
       pictureStatus = null;
@@ -207,6 +276,68 @@ chrome.runtime.onConnect.addListener((port) => {
     });
   }
 });
+
+// The floating player window: it takes over playback (see floatFrame).
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== "float-page") return;
+  floatPage = port;
+  hostInFloat(port);
+  port.onDisconnect.addListener(() => {
+    if (floatPage !== port) return;
+    floatPage = null;
+    handBackFromFloat();
+  });
+});
+
+// Give the window what's playing, from where the offscreen player is.
+async function hostInFloat(port) {
+  const state = await getPlayerState();
+  const current = state.queue[state.index];
+  if (!current) return port.postMessage({ type: "stop" });
+  // Already playing there (the window reconnected): nothing to reload.
+  if (floatHosting && floatFrame) return port.postMessage({ type: "hosting", video: current });
+  const live = bgStatus?.videoId === current.id ? bgStatus : null;
+  const time = live ? live.currentTime : state.lastTime || 0;
+  const paused = live ? !!live.paused : false;
+  handoff = { at: Date.now(), time, paused };
+  port.postMessage({ type: "load", video: current, url: `${frameUrl("bg", current.id, time, paused)}&ytt_host=float` });
+}
+
+// The window closed: the offscreen player carries on from the same spot.
+async function handBackFromFloat() {
+  if (!floatHosting) return; // it never took over, or the player was stopped
+  floatHosting = false;
+  // Closed before its player started: the offscreen one never stopped.
+  if (handoff && floatPrev) {
+    bgPort = floatPrev;
+    bgStatus = null;
+    floatPrev = null;
+    floatFrame = null;
+    floatLast = null;
+    handoff = null;
+    return;
+  }
+  floatPrev = null;
+  handoff = null;
+  const last = floatLast;
+  floatLast = null;
+  if (bgPort === floatFrame || !bgPort) { bgPort = null; bgStatus = null; }
+  floatFrame = null;
+  const state = await getPlayerState();
+  const current = state.queue[state.index];
+  if (!current) return;
+  const id = last?.videoId || current.id;
+  const time = last ? last.currentTime : state.lastTime || 0;
+  bgLoading = true;
+  await ensureOffscreen();
+  await chrome.runtime.sendMessage({ target: "offscreen", type: "load", url: frameUrl("bg", id, time, last ? !!last.paused : true) }).catch(() => {});
+}
+
+// From a viewer: its answer to the stream offer, or a request for a new one.
+function viewerMessage(port, msg) {
+  if (msg.type === "stream-answer" && streamTo.get(msg.sid) === port) bgPort?.postMessage({ cmd: "stream-answer", sdp: msg.sdp, sid: msg.sid });
+  else if (msg.type === "stream-request") requestStream(port);
+}
 
 // Tell the popup which video to show (muted, at this spot). `sync` loads it
 // quietly; otherwise the popup switches to its Player view.
@@ -274,6 +405,10 @@ async function handlePlayerMessage(request) {
       await playerStep(-1);
       return { success: true };
     case "PLAYER_CMD":
+      if (request.cmd === "volume") {
+        savedVolume = Math.round(Math.min(1, Math.max(0, +request.volume || 0)) * 100);
+        chrome.storage.local.set({ ytt_player_volume: savedVolume }).catch(() => {});
+      }
       await playerCommand(request);
       return { success: true };
     case "PLAYER_STATUS": {
