@@ -132,9 +132,9 @@ const ytData = (() => {
     return `SAPISIDHASH ${ts}_${hex}`;
   }
 
-  // The next batch after `token` (endpoint: "browse" or "search").
-  async function fetchMore(cfg, endpoint, token) {
-    if (!cfg?.key || !cfg.context || !token) throw new Error("Nothing more to load");
+  // A signed-in call to YouTube's internal API (youtubei/v1/<endpoint>).
+  async function api(cfg, endpoint, body) {
+    if (!cfg?.key || !cfg.context) throw new Error("YouTube didn't send what's needed to ask for this");
     const headers = {
       "Content-Type": "application/json",
       "X-Origin": "https://www.youtube.com",
@@ -148,9 +148,17 @@ const ytData = (() => {
       method: "POST",
       credentials: "include",
       headers,
-      body: JSON.stringify({ context: cfg.context, continuation: token }),
+      body: JSON.stringify({ context: cfg.context, ...body }),
     });
-    return res.json();
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error?.message || `YouTube said no (${res.status})`);
+    return json;
+  }
+
+  // The next batch after `token` (endpoint: "browse" or "search").
+  async function fetchMore(cfg, endpoint, token) {
+    if (!token) throw new Error("Nothing more to load");
+    return api(cfg, endpoint, { continuation: token });
   }
 
   // The playlist id in a YouTube URL (or a bare id).
@@ -229,7 +237,7 @@ const ytData = (() => {
   }
 
   return {
-    textOf, collectVideos, collectChannels, nextToken, jsonAfter, fetchPage, fetchMore,
+    textOf, collectVideos, collectChannels, nextToken, jsonAfter, fetchPage, fetchMore, api,
     playlistIdFrom, fetchPlaylist, fetchSubscriptions,
   };
 })();

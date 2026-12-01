@@ -23,8 +23,12 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["vendor/glass-scroll/core.js"],
-      "matches": ["*://*.youtube.com/*"]
+      "resources": [
+        "vendor/glass-scroll/core.js"
+      ],
+      "matches": [
+        "*://*.youtube.com/*"
+      ]
     }
   ],
   "host_permissions": [
@@ -80,6 +84,17 @@
       ],
       "run_at": "document_start",
       "all_frames": true
+    },
+    {
+      "matches": [
+        "*://www.youtube.com/*"
+      ],
+      "js": [
+        "player-main.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": true,
+      "world": "MAIN"
     }
   ],
   "action": {

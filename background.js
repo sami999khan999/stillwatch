@@ -276,6 +276,11 @@ runtime.onMessage.addListener((request, sender, sendResponse) => {
             }
           }
 
+          // The background player's hidden page can't always read the
+          // channel; the player knows it from where the video was picked.
+          if (!request.channelName && typeof playingVideo !== "undefined" && playingVideo?.id === request.videoId) {
+            request.channelName = playingVideo.channel || "";
+          }
           handleWatchTimeReport(request);
           safeResponse({ success: true, otherPlayingTabId });
         } else if (request.action.startsWith("PLAYER_")) {
@@ -575,6 +580,12 @@ function handleWatchTimeReport(data) {
  * Sends the current history to all open YouTube tabs for instant UI syncing.
  */
 function broadcastHistoryToTabs() {
+  // The popup isn't a tab: while it's open (its player port is connected),
+  // send it the same live update, or its timers only move when history is
+  // saved (every 5s at most).
+  if (typeof popupPage !== "undefined" && popupPage) {
+    runtime.sendMessage({ action: "HISTORY_UPDATE", allHistory }).catch(() => {});
+  }
   tabs.query({ url: "*://*.youtube.com/*" }, (allTabs) => {
     allTabs.forEach((tab) => {
       // Don't send if we don't have permission for this tab

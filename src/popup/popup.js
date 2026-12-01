@@ -33,6 +33,13 @@
     volumeOff: svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'),
     external: svg('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'),
     stop: svg('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
+    thumbUp: svg('<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>'),
+    thumbDown: svg('<path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/>'),
+    bookmark: svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>'),
+    share: svg('<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/>'),
+    gear: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+    comment: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
+    chevron: svg('<polyline points="6 9 12 15 18 9"/>'),
     refresh: svg('<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>'),
     back: svg('<polyline points="15 18 9 12 15 6"/>'),
     edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
@@ -156,6 +163,29 @@
   let pane;
 
   const registerView = (def) => registry.push(def);
+
+  // Where the back arrow goes: the screens you came through, popup views and
+  // the sheet's own views alike.
+  const backStack = [];
+  const screenNow = () =>
+    sidebar.classList.contains("popup-extra")
+      ? { view: activeView() }
+      : { sheet: window.yttActiveSheetView?.() || "history" };
+  function rememberScreen() {
+    const now = screenNow();
+    const last = backStack.at(-1);
+    if (last && last.view === now.view && last.sheet === now.sheet) return;
+    backStack.push(now);
+    if (backStack.length > 20) backStack.shift();
+  }
+  function goBack() {
+    // Skip entries that are where we already are.
+    let prev = backStack.pop();
+    while (prev?.view && prev.view === activeView() && sidebar.classList.contains("popup-extra")) prev = backStack.pop();
+    if (prev?.view) return showView(prev.view, { back: true });
+    showSheet({ back: true });
+    window.switchView?.(prev?.sheet || "history");
+  }
   const activeView = () => Object.keys(views).find((n) => views[n].classList.contains("active"));
   const isActive = (name) => !!views[name]?.classList.contains("active");
 
@@ -163,16 +193,20 @@
     const def = registry.find((d) => d.name === name);
     if (!def || !sidebar) return;
     const from = activeView();
-    if (from && sidebar.classList.contains("popup-extra")) viewScroll[from] = pane.scrollTop;
+    const inExtra = sidebar.classList.contains("popup-extra");
+    if (!opts.back && !(inExtra && from === name)) rememberScreen();
+    if (from && inExtra) viewScroll[from] = pane.scrollTop;
     sidebar.classList.add("popup-extra");
     sidebar.querySelectorAll(".header-actions button.active").forEach((b) => b.classList.remove("active"));
     navBtns[def.nav ? name : def.under]?.classList.add("active");
     Object.entries(views).forEach(([n, v]) => v.classList.toggle("active", n === name));
     $("view-title-text").textContent = opts.title || def.title || def.nav?.title || "";
+    // Every popup view has a back arrow: one playlist or channel goes up to
+    // its list; the others go back to wherever you came from.
     const back = $("pp-head-back");
-    back.classList.toggle("hidden", !def.under);
-    back.title = def.backTitle || "Back";
-    back.onclick = () => showView(def.under);
+    back.classList.remove("hidden");
+    back.title = def.under ? def.backTitle || "Back" : "Back";
+    back.onclick = () => (def.under ? showView(def.under, { back: true }) : goBack());
     // The views share one scroll pane: each keeps its own spot, unless it's
     // opened fresh (a different playlist or channel).
     pane.scrollTop = opts.fresh ? 0 : viewScroll[name] || 0;
@@ -278,7 +312,8 @@
     }, true);
   }
 
-  function showSheet() {
+  function showSheet(opts = {}) {
+    if (!opts.back && sidebar.classList.contains("popup-extra")) rememberScreen();
     $("pp-head-back")?.classList.add("hidden");
     if (sidebar.classList.contains("popup-extra")) viewScroll[activeView()] = pane.scrollTop;
     sidebar.classList.remove("popup-extra");
@@ -516,12 +551,66 @@
   // watch page to load into the picture frame here. The frame only loads
   // while the Player view is on screen: a YouTube frame started inside a
   // hidden view never paints its picture.
+  //
+  // Normally the picture is the background player's own video, streamed here
+  // (see player-frame.js): it's there at once. Until it arrives the thumbnail
+  // shows; if it doesn't come, the old way takes over: a muted YouTube frame.
   let pendingUrl = null;
+  let streaming = false;
+  let fallbackTimer = 0;
+  let pc = null;
   function loadFrame(url) {
     const frame = $("pp-embed");
+    if (streaming) return;
     if (!isActive("player")) return void (pendingUrl = url);
     pendingUrl = null;
+    frame.classList.remove("hidden");
     if (frame.src !== url) frame.src = url;
+  }
+  function showPoster(id) {
+    const img = $("pp-poster");
+    if (id) img.src = `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+    img.classList.toggle("hidden", !id);
+  }
+  function waitForStream(url) {
+    clearTimeout(fallbackTimer);
+    if (streaming) return;
+    pendingUrl = url;
+    fallbackTimer = setTimeout(() => !streaming && pendingUrl && loadFrame(pendingUrl), 4000);
+  }
+  async function onStreamOffer(port, msg) {
+    try { pc?.close(); } catch {}
+    const conn = (pc = new RTCPeerConnection());
+    conn.ontrack = (e) => {
+      const video = $("pp-pic");
+      video.srcObject = e.streams[0] || new MediaStream([e.track]);
+      video.play().catch(() => {});
+      video.onplaying = () => {
+        streaming = true;
+        clearTimeout(fallbackTimer);
+        video.classList.remove("hidden");
+        // The stream replaces the fallback frame if it was loading.
+        const frame = $("pp-embed");
+        frame.classList.add("hidden");
+        if (frame.src && frame.src !== "about:blank") frame.src = "about:blank";
+      };
+    };
+    conn.onconnectionstatechange = () => {
+      if (pc === conn && /failed|closed/.test(conn.connectionState)) onStreamLost();
+    };
+    await conn.setRemoteDescription({ type: "offer", sdp: msg.sdp });
+    await conn.setLocalDescription(await conn.createAnswer());
+    if (conn.iceGatheringState !== "complete")
+      await new Promise((r) => {
+        const t = setTimeout(r, 1500);
+        conn.addEventListener("icegatheringstatechange", () => conn.iceGatheringState === "complete" && (clearTimeout(t), r()));
+      });
+    if (pc === conn) port.postMessage({ type: "stream-answer", sid: msg.sid, sdp: conn.localDescription.sdp });
+  }
+  function onStreamLost() {
+    streaming = false;
+    $("pp-pic").classList.add("hidden");
+    if (pendingUrl) loadFrame(pendingUrl);
   }
   function connectPlayer() {
     const port = chrome.runtime.connect({ name: "popup-page" });
@@ -530,10 +619,25 @@
         // Something new to play: show it. Reopening the popup (sync) just
         // gets it ready for when the Player view is opened.
         if (!msg.sync) showView("player");
-        loadFrame(msg.url);
+        showPoster(msg.video?.id);
+        waitForStream(msg.url);
+      } else if (msg.type === "stream-offer") {
+        onStreamOffer(port, msg).catch(onStreamLost);
+        return;
+      } else if (msg.type === "stream-failed") {
+        onStreamLost();
+        return;
       } else if (msg.type === "stop") {
         pendingUrl = null;
+        clearTimeout(fallbackTimer);
+        try { pc?.close(); } catch {}
+        pc = null;
+        streaming = false;
+        $("pp-pic").srcObject = null;
+        $("pp-pic").classList.add("hidden");
+        showPoster(null);
         $("pp-embed").src = "about:blank";
+        $("pp-embed").classList.add("hidden");
       }
       refreshPlayer();
     });
@@ -593,6 +697,9 @@
       if (document.activeElement !== $("pp-vol")) setVolumeUI(s.muted ? 0 : s.volume ?? 1);
     }
 
+    // popup-watch.js shows the video's YouTube page details under the player.
+    document.dispatchEvent(new CustomEvent("pp-player-status", { detail: { ...s, current: s.active ? queue[s.index] || null : null } }));
+
     const fromPlaylist = s.source?.type === "playlist";
     const liveName = fromPlaylist ? window.pp.playlistName?.(s.source.id) : null;
     const name = fromPlaylist ? liveName || s.source.name || "Playlist" : "Up Next";
@@ -634,7 +741,11 @@
     html: `
       <ul id="pp-empty" class="popup-list"></ul>
       <div id="pp-now" class="popup-now hidden">
-        <div class="popup-embed"><iframe id="pp-embed" inert tabindex="-1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe></div>
+        <div class="popup-embed">
+          <img id="pp-poster" alt="">
+          <iframe id="pp-embed" class="hidden" inert tabindex="-1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
+          <video id="pp-pic" class="hidden" muted autoplay playsinline disablepictureinpicture></video>
+        </div>
         <div class="popup-now-meta">
           <span id="pp-title" class="video-title"></span>
           <span id="pp-channel" class="video-channel"></span>
@@ -657,6 +768,8 @@
           <button class="small-action-btn secondary pp-stop" id="pp-stop" title="Stop and close the player">${ICONS.stop} Stop</button>
         </div>
       </div>
+      <div id="pp-info" class="pp-info hidden"></div>
+      <div id="pp-tabs" class="pp-tabs hidden"></div>
       <div id="pp-queue-section">
         <div class="pp-view-head">
           <h3 class="pp-view-title"><span id="pp-queue-title" class="pp-view-name">Up Next</span><span id="pp-count" class="header-period-tag">0</span></h3>
@@ -665,9 +778,10 @@
           </div>
         </div>
         <ul id="pp-queue" class="popup-list"></ul>
-      </div>`,
+      </div>
+      <div id="pp-comments" class="pp-comments tab-off"></div>`,
     onShow() {
-      if (pendingUrl) loadFrame(pendingUrl);
+      if (pendingUrl && !streaming) waitForStream(pendingUrl);
       if (!$("pp-empty").childElementCount) {
         $("pp-empty").append(
           emptyState({

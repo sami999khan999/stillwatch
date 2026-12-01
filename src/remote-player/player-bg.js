@@ -16,6 +16,15 @@ let bgLoading = false;      // an offscreen load is in flight
 let popupPage = null;       // port from the popup page: set while it's open
 let popupFrame = null;      // port from the popup's picture frame
 let mirrorId = null;        // video the picture frame was last told to load
+let streamSid = null;       // the picture stream being set up for the open popup
+let playingVideo = null;    // { id, title, channel } of what the background plays
+
+// Ask the background frame to stream its picture to the open popup.
+function requestStream() {
+  if (!popupPage || !bgPort) return;
+  streamSid = Math.random().toString(36).slice(2);
+  bgPort.postMessage({ cmd: "stream-start", sid: streamSid });
+}
 
 async function getPlayerState() {
   const data = await chrome.storage.session.get(PLAYER_STATE_KEY);
@@ -50,6 +59,7 @@ function frameUrl(role, id, startAt = 0, paused = false) {
 }
 
 async function bgOpen(video, startAt = 0) {
+  playingVideo = video;
   // Same video already loaded: just seek, no reload.
   if (bgPort && bgStatus?.videoId === video.id) {
     bgPort.postMessage({ cmd: "seek", time: startAt });
@@ -161,7 +171,11 @@ chrome.runtime.onConnect.addListener((port) => {
         savePosition(msg.status);
         syncPicture(pictureStatus);
       } else if (msg.type === "ended") onEnded();
+      else if (msg.type === "stream-offer" && msg.sid === streamSid) popupPage?.postMessage({ type: "stream-offer", sdp: msg.sdp, sid: msg.sid });
+      else if (msg.type === "stream-error" && msg.sid === streamSid) popupPage?.postMessage({ type: "stream-failed" });
     });
+    // A new video loads a new frame: stream that one.
+    requestStream();
     port.onDisconnect.addListener(() => {
       if (bgPort === port) { bgPort = null; bgStatus = null; }
     });
@@ -178,8 +192,14 @@ chrome.runtime.onConnect.addListener((port) => {
     popupPage = port;
     mirrorId = null;
     showCurrentInPopup();
+    requestStream();
+    port.onMessage.addListener((msg) => {
+      if (msg.type === "stream-answer" && msg.sid === streamSid) bgPort?.postMessage({ cmd: "stream-answer", sdp: msg.sdp, sid: msg.sid });
+    });
     port.onDisconnect.addListener(() => {
       if (popupPage !== port) return;
+      bgPort?.postMessage({ cmd: "stream-stop" });
+      streamSid = null;
       popupPage = null;
       popupFrame = null;
       pictureStatus = null;

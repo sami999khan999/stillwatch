@@ -195,6 +195,8 @@ for (const dir of ['offscreen', 'vendor/glass-scroll', 'ad-blocker']) {
     }
 }
 fs.copyFileSync(path.join(SRC_DIR, 'remote-player', 'player-frame.js'), path.join(DIST_DIR, 'player-frame.js'));
+fs.copyFileSync(path.join(SRC_DIR, 'remote-player', 'player-main.js'), path.join(DIST_DIR, 'player-main.js'));
+fs.copyFileSync(path.join(SRC_DIR, 'shared', 'yt-watch.js'), path.join(DIST_DIR, 'popup', 'yt-watch.js'));
 fs.copyFileSync(path.join(SRC_DIR, 'shared', 'yt-data.js'), path.join(DIST_DIR, 'popup', 'yt-data.js'));
 console.log('✅ Copied: release/manifest.json, icons/, popup/, offscreen/ and player-frame.js');
 

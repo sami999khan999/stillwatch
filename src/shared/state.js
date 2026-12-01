@@ -78,6 +78,8 @@ let opacitySettings = {
 
 let selectedDayFilter = "today"; // 'today', 'yesterday', 'all', or 'YYYY-MM-DD'
 let activeView = "history"; // 'history', 'analytics', or 'settings'
+// For the popup's back arrow: which of the sheet's views is showing.
+window.yttActiveSheetView = () => activeView;
 let lastVideoId = "";
 let currentUid = "";
 let lastWatchTimeUpdate = Date.now();
