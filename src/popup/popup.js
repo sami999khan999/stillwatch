@@ -30,6 +30,9 @@
     rewind: svg('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'),
     forward: svg('<path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
     volume: svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>'),
+    volumeOff: svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'),
+    external: svg('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'),
+    stop: svg('<rect x="6" y="6" width="12" height="12" rx="2"/>'),
     refresh: svg('<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>'),
     back: svg('<polyline points="15 18 9 12 15 6"/>'),
     edit: svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>'),
@@ -546,13 +549,33 @@
   // The list the player is going through: the playlist it was started from
   // (by name), or Up Next. The current video is marked.
   let lastDuration = 0;
+  let lastTime = 0;
+  // After a seek from here, show where it's going until the player catches
+  // up, instead of jumping back to the old position for a moment.
+  let holdTimeUntil = 0;
+  function showTime(t) {
+    $("pp-cur").textContent = fmtClock(t);
+    $("pp-fill").style.width = `${lastDuration ? Math.min(100, (t / lastDuration) * 100) : 0}%`;
+    $("pp-progress").setAttribute("aria-valuenow", String(Math.round(t)));
+    $("pp-progress").setAttribute("aria-valuetext", fmtClock(t));
+  }
   let lastQueueKey = "";
+  // The slider's filled part and the speaker icon follow the volume.
+  let volumeBeforeMute = 1;
+  function setVolumeUI(v) {
+    const range = $("pp-vol");
+    range.value = v;
+    range.style.setProperty("--val", `${Math.round(v * 100)}%`);
+    $("pp-mute").innerHTML = +v === 0 ? ICONS.volumeOff : ICONS.volume;
+    $("pp-mute").title = +v === 0 ? "Unmute" : "Mute";
+  }
+
   async function refreshPlayer() {
     const s = (await send({ action: "PLAYER_STATUS" })) || {};
     const queue = s.queue || [];
     const current = queue[s.index];
+    // While playing, the Player button shows beside the menu button (popup.css).
     navBtns.player?.classList.toggle("is-playing", !!s.active && !s.paused);
-    $("pp-menu-btn")?.classList.toggle("is-playing", !!s.active && !s.paused);
     $("pp-empty").classList.toggle("hidden", !!s.active);
     $("pp-queue-section").classList.toggle("hidden", !queue.length);
     $("pp-now").classList.toggle("hidden", !s.active);
@@ -561,10 +584,13 @@
       $("pp-channel").textContent = s.channel || current?.channel || "";
       $("pp-toggle").innerHTML = s.paused || s.loading ? ICONS.play : ICONS.pause;
       lastDuration = s.duration || 0;
-      $("pp-cur").textContent = fmtClock(s.currentTime);
       $("pp-dur").textContent = fmtClock(s.duration);
-      $("pp-fill").style.width = `${lastDuration ? (s.currentTime / lastDuration) * 100 : 0}%`;
-      if (document.activeElement !== $("pp-vol")) $("pp-vol").value = s.muted ? 0 : s.volume ?? 1;
+      $("pp-progress").setAttribute("aria-valuemax", String(Math.round(lastDuration)));
+      if (Date.now() > holdTimeUntil) {
+        lastTime = s.currentTime || 0;
+        showTime(lastTime);
+      }
+      if (document.activeElement !== $("pp-vol")) setVolumeUI(s.muted ? 0 : s.volume ?? 1);
     }
 
     const fromPlaylist = s.source?.type === "playlist";
@@ -608,13 +634,13 @@
     html: `
       <ul id="pp-empty" class="popup-list"></ul>
       <div id="pp-now" class="popup-now hidden">
-        <div class="popup-embed"><iframe id="pp-embed" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe></div>
+        <div class="popup-embed"><iframe id="pp-embed" inert tabindex="-1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe></div>
         <div class="popup-now-meta">
           <span id="pp-title" class="video-title"></span>
           <span id="pp-channel" class="video-channel"></span>
         </div>
-        <div id="pp-progress" class="progress-bar-container popup-seek"><div id="pp-fill" class="progress-bar-fill" style="width:0%"></div></div>
-        <div class="video-meta popup-times"><span id="pp-cur" class="time-readout">0:00</span><span id="pp-dur" class="time-readout">0:00</span></div>
+        <div id="pp-progress" class="pp-seek" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuenow="0"><div id="pp-fill" class="pp-seek-fill" style="width:0%"></div></div>
+        <div class="pp-times"><span id="pp-cur" class="time-readout">0:00</span><span id="pp-dur" class="time-readout">0:00</span></div>
         <div class="popup-controls">
           <button class="ctrl-btn" id="pp-prev" title="Previous">${ICONS.skipBack}</button>
           <button class="ctrl-btn" id="pp-back" title="Back 10s">${ICONS.rewind}</button>
@@ -622,10 +648,13 @@
           <button class="ctrl-btn" id="pp-fwd" title="Forward 10s">${ICONS.forward}</button>
           <button class="ctrl-btn" id="pp-next" title="Next">${ICONS.skipFwd}</button>
         </div>
-        <div class="popup-volume">${ICONS.volume}<input id="pp-vol" type="range" min="0" max="1" step="0.05"></div>
-        <div class="popup-pill-row">
-          <button class="header-pill-btn" id="pp-show">Open on YouTube</button>
-          <button class="header-pill-btn muted" id="pp-stop">Stop</button>
+        <div class="pp-volume">
+          <button class="ctrl-btn sm" id="pp-mute" title="Mute">${ICONS.volume}</button>
+          <input id="pp-vol" class="pp-range" type="range" min="0" max="1" step="0.05" aria-label="Volume">
+        </div>
+        <div class="pp-actions">
+          <button class="small-action-btn secondary" id="pp-show">${ICONS.external} Open on YouTube</button>
+          <button class="small-action-btn secondary pp-stop" id="pp-stop" title="Stop and close the player">${ICONS.stop} Stop</button>
         </div>
       </div>
       <div id="pp-queue-section">
@@ -662,12 +691,71 @@
       $("pp-fwd").addEventListener("click", () => cmd({ cmd: "skip", seconds: 10 }));
       $("pp-next").addEventListener("click", () => send({ action: "PLAYER_NEXT" }).then(refreshPlayer));
       $("pp-prev").addEventListener("click", () => send({ action: "PLAYER_PREV" }).then(refreshPlayer));
-      $("pp-progress").addEventListener("click", (e) => {
+      const seekTo = (t) => {
         if (!lastDuration) return;
-        const r = e.currentTarget.getBoundingClientRect();
-        cmd({ cmd: "seek", time: ((e.clientX - r.left) / r.width) * lastDuration });
+        lastTime = Math.min(lastDuration, Math.max(0, t));
+        holdTimeUntil = Date.now() + 1500;
+        showTime(lastTime);
+        cmd({ cmd: "seek", time: lastTime });
+      };
+      // Click or drag on the bar; the knob follows while dragging and the
+      // player seeks on release.
+      const bar = $("pp-progress");
+      const timeAt = (e) => {
+        const r = bar.getBoundingClientRect();
+        return Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * lastDuration;
+      };
+      bar.addEventListener("pointerdown", (e) => {
+        if (!lastDuration || e.button !== 0) return;
+        e.preventDefault();
+        bar.focus();
+        bar.setPointerCapture(e.pointerId);
+        bar.classList.add("dragging");
+        holdTimeUntil = Infinity;
+        showTime(timeAt(e));
       });
-      $("pp-vol").addEventListener("input", () => send({ action: "PLAYER_CMD", cmd: "volume", volume: +$("pp-vol").value }));
+      bar.addEventListener("pointermove", (e) => {
+        if (bar.classList.contains("dragging")) showTime(timeAt(e));
+      });
+      const endDrag = (e) => {
+        if (!bar.classList.contains("dragging")) return;
+        bar.classList.remove("dragging");
+        seekTo(timeAt(e));
+      };
+      bar.addEventListener("pointerup", endDrag);
+      bar.addEventListener("pointercancel", endDrag);
+      const setVolume = (v) => {
+        setVolumeUI(v);
+        send({ action: "PLAYER_CMD", cmd: "volume", volume: v });
+      };
+      $("pp-vol").addEventListener("input", () => setVolume(+$("pp-vol").value));
+      $("pp-mute").addEventListener("click", () => {
+        const v = +$("pp-vol").value;
+        if (v > 0) volumeBeforeMute = v;
+        setVolume(v > 0 ? 0 : volumeBeforeMute || 1);
+      });
+      window.addEventListener("blur", () =>
+        setTimeout(() => {
+          if (document.activeElement === $("pp-embed") && document.hasFocus?.() !== false) {
+            $("pp-embed").blur();
+            $("pp-progress").focus({ preventScroll: true });
+          }
+        }),
+      );
+      // Arrow keys on the Player view, as on YouTube: ←/→ seek 5s, ↑/↓ volume 5%.
+      document.addEventListener("keydown", (e) => {
+        if (!isActive("player") || $("pp-now").classList.contains("hidden")) return;
+        if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        const t = e.target;
+        if (t.isContentEditable || (t.matches?.("input, textarea, select") && t.id !== "pp-vol")) return;
+        if (document.querySelector(".pp-nav-menu.open, .stats-modal-overlay")) return;
+        const seek = { ArrowLeft: -5, ArrowRight: 5 }[e.key];
+        const vol = { ArrowUp: 0.05, ArrowDown: -0.05 }[e.key];
+        if (seek === undefined && vol === undefined) return;
+        e.preventDefault(); // no page scroll, no native slider step
+        if (seek !== undefined) seekTo(lastTime + seek);
+        else setVolume(Math.round(Math.min(1, Math.max(0, +$("pp-vol").value + vol)) * 100) / 100);
+      });
       $("pp-show").addEventListener("click", () => send({ action: "PLAYER_SHOW" }));
       $("pp-stop").addEventListener("click", () => send({ action: "PLAYER_STOP" }).then(refreshPlayer));
       setInterval(() => {

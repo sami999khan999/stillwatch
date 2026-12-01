@@ -33,36 +33,10 @@ const yttPlEscape = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 // The extension's glass scrollbar on a scrolling element (`scroller`, inside
-// a positioned `host`). The library is an ES module; content scripts load it
-// with import() (it's a web-accessible resource). On YouTube only its own
-// styles are added: YouTube's page scrollbars are left alone. In the popup,
-// scroll.js has already added them.
-let yttGlassModule = null;
+// a positioned `host`). The loader and styles are in shared/glass-auto.js.
 async function yttGlassScroll(scroller, host) {
   try {
-    yttGlassModule ||= import(chrome.runtime.getURL("vendor/glass-scroll/core.js"));
-    const gs = await yttGlassModule;
-    if (location.protocol !== "chrome-extension:" && !document.getElementById("ytt-glass-scroll-css")) {
-      const style = document.createElement("style");
-      style.id = "ytt-glass-scroll-css";
-      style.textContent = gs.buildCSS({
-        scope: "own",          // not "all": don't restyle YouTube's scrollbars
-        hideDocument: false,   // nor hide the page's
-        darkSelector: "html[dark]",
-        lightSelector: "html:not([dark])",
-        theme: {
-          thumbBg: "rgba(0, 0, 0, 0.28)",
-          thumbBgHover: "rgba(225, 29, 72, 0.55)",
-          thumbBgActive: "rgba(225, 29, 72, 0.8)",
-          dark: {
-            thumbBg: "rgba(255, 255, 255, 0.28)",
-            thumbBgHover: "rgba(225, 29, 72, 0.6)",
-            thumbBgActive: "rgba(225, 29, 72, 0.85)",
-          },
-        },
-      });
-      document.head.appendChild(style);
-    }
+    const gs = await yttGlassLoad();
     scroller.setAttribute("data-glass-scroll", "hidden");
     const bar = gs.createGlassScroll(scroller, { axis: "y", container: host });
     new ResizeObserver(() => bar.update()).observe(scroller);

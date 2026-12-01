@@ -441,6 +441,15 @@ function setupListSearch(inputId, clearId, onChange) {
 }
 
 function bindSidebarEvents(sidebar, btn, dragStatus) {
+  // Glass scrollbars on every scrolling list in the sheet, and in our dialogs
+  // added to <body> (YouTube's own scrollers are left alone).
+  if (typeof yttGlassAuto === "function") {
+    yttGlassAuto(sidebar);
+    if (!window.yttGlassBodyWatched) {
+      window.yttGlassBodyWatched = true;
+      yttGlassWatchBody((n) => n.matches(".stats-modal-overlay, .ytt-pl-overlay, [id^='ytt-'], [class^='ytt-'], [class*=' ytt-']") && n.id !== "ytt-glass-layer");
+    }
+  }
   // Date Navigator & Calendar Logic
   let calendarDate = new Date(); // Month/Year currently shown in the calendar popover
 
@@ -1092,6 +1101,8 @@ function bindSidebarEvents(sidebar, btn, dragStatus) {
     };
     maxBackupsValue.oninput = updateMaxBackups;
   }
+
+  if (typeof bindGithubSyncUI === "function") bindGithubSyncUI();
 
   // Dropdown initialization
   if (typeof initializeDropdowns === "function") initializeDropdowns();

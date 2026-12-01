@@ -612,7 +612,7 @@ function getSidebarHTML() {
                                         180: "6 Months",
                                         365: "1 Year",
                                         [-1]: "Unlimited",
-                                      }[retentionSettings.duration] || "7 Days"
+                                      }[retentionSettings.duration] || "Unlimited"
                                     }</span>
                                     <svg class="dropdown-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                                 </div>
@@ -629,6 +629,8 @@ function getSidebarHTML() {
                         </div>
                     </div>
                 </div>
+
+                ${typeof githubSyncSectionHTML === "function" ? githubSyncSectionHTML() : ""}
 
                 <div class="settings-section">
                     <div class="section-header-row vertical">

@@ -119,31 +119,90 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
 }
 .header-pill-btn.muted:hover { background: var(--stats-btn-hover); color: var(--stats-text-primary); box-shadow: none; }
 
-/* Player */
-
+/* Player: the now-playing card. Solid (the list behind must not show
+   through), with a light red tint. */
 .popup-now {
-  background: var(--stats-card-accent-bg); border: 1px solid rgba(255, 0, 51, 0.2);
-  border-radius: 16px; padding: 12px; margin-bottom: 16px;
+  background-color: var(--stats-card-bg);
+  background-image: linear-gradient(160deg, rgba(225, 29, 72, 0.13), rgba(225, 29, 72, 0.03) 65%);
+  border: 1px solid rgba(225, 29, 72, 0.25);
+  border-radius: 16px; padding: 12px 12px 14px; margin-bottom: 16px;
 }
-.popup-now-meta { margin: 10px 0; }
-.popup-now-meta .video-title { display: block; font-size: 14px; font-weight: 700; line-height: 1.35; }
-.popup-now-meta .video-channel { display: block; margin-top: 2px; }
-.popup-seek { height: 6px; cursor: pointer; border-radius: 3px; }
-.popup-times { margin: 6px 0 4px; }
-.popup-controls { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 4px 0 8px; }
+.popup-now-meta { margin: 12px 2px; min-width: 0; }
+.popup-now-meta .video-title {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 14px; font-weight: 700; line-height: 1.35; color: var(--stats-text-primary);
+}
+.popup-now-meta .video-channel {
+  display: block; margin-top: 4px; padding: 0; font-size: 12px; color: var(--stats-text-secondary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Seek bar: thin, thicker on hover with a knob at the playhead */
+.pp-seek { position: relative; height: 16px; margin: 0 2px; cursor: pointer; }
+.pp-seek::before, .pp-seek-fill {
+  content: ""; position: absolute; left: 0; top: 50%; height: 4px; border-radius: 4px;
+  transform: translateY(-50%); transition: height 0.15s ease;
+}
+.pp-seek::before { right: 0; background: var(--stats-progress-track); }
+.pp-seek-fill { background: var(--stats-primary); transition: height 0.15s ease, width 0.3s linear; }
+.pp-seek-fill::after {
+  content: ""; position: absolute; right: -6px; top: 50%; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--stats-primary); border: 2px solid #fff; box-sizing: border-box;
+  transform: translateY(-50%) scale(0); transition: transform 0.15s ease;
+}
+.pp-seek:hover::before, .pp-seek:hover .pp-seek-fill { height: 6px; }
+.pp-seek:hover .pp-seek-fill::after { transform: translateY(-50%) scale(1); }
+/* While focused (arrow keys) or dragged, it looks like it does on hover. */
+.pp-seek:focus { outline: none; }
+.pp-seek:focus-visible::before, .pp-seek:focus-visible .pp-seek-fill,
+.pp-seek.dragging::before, .pp-seek.dragging .pp-seek-fill { height: 6px; }
+.pp-seek:focus-visible .pp-seek-fill::after, .pp-seek.dragging .pp-seek-fill::after { transform: translateY(-50%) scale(1); }
+.pp-seek.dragging .pp-seek-fill { transition: height 0.15s ease; }
+.pp-seek { touch-action: none; }
+.pp-times { display: flex; justify-content: space-between; margin: 0 2px 6px; font-size: 11px; }
+
+/* Transport: evenly spaced, the play button stands out */
+.popup-controls { display: flex; justify-content: space-between; align-items: center; padding: 0 10px; margin: 2px 0 12px; }
 .ctrl-btn {
-  width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer;
-  background: transparent; color: var(--stats-text-primary);
-  display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+  width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer; flex-shrink: 0;
+  background: transparent; color: var(--stats-text-secondary);
+  display: flex; align-items: center; justify-content: center; transition: background 0.2s, color 0.2s, transform 0.2s;
 }
-.ctrl-btn:hover { background: var(--stats-border); }
+.ctrl-btn:hover { background: var(--stats-border); color: var(--stats-text-primary); }
 .ctrl-btn svg { width: 20px; height: 20px; }
-.ctrl-btn.main { width: 52px; height: 52px; background: var(--stats-primary); color: #fff; box-shadow: 0 4px 12px rgba(255, 0, 51, 0.3); }
-.ctrl-btn.main:hover { transform: scale(1.05); background: var(--stats-primary); }
-.ctrl-btn.main svg { width: 22px; height: 22px; }
-.popup-volume { display: flex; align-items: center; gap: 10px; color: var(--stats-text-secondary); padding: 0 4px; }
-.popup-volume svg { width: 16px; height: 16px; }
-.popup-volume input { flex: 1; accent-color: var(--stats-primary); }
+.ctrl-btn.sm { width: 32px; height: 32px; }
+.ctrl-btn.sm svg { width: 16px; height: 16px; }
+.ctrl-btn.main {
+  width: 56px; height: 56px; background: var(--stats-primary); color: #fff;
+  box-shadow: 0 6px 16px rgba(225, 29, 72, 0.35);
+}
+.ctrl-btn.main:hover { transform: scale(1.06); background: var(--stats-primary); color: #fff; }
+.ctrl-btn.main svg { width: 24px; height: 24px; }
+
+/* Volume: same look as the seek bar */
+.pp-volume { display: flex; align-items: center; gap: 6px; padding: 0 2px 0 0; }
+.pp-range {
+  --val: 100%;
+  flex: 1; height: 16px; margin: 0; background: transparent; cursor: pointer;
+  -webkit-appearance: none; appearance: none;
+}
+.pp-range:focus { outline: none; }
+.pp-range::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 4px;
+  background: linear-gradient(to right, var(--stats-primary) var(--val), var(--stats-progress-track) var(--val));
+}
+.pp-range::-webkit-slider-thumb {
+  -webkit-appearance: none; appearance: none; width: 12px; height: 12px; margin-top: -4px; border-radius: 50%;
+  background: var(--stats-primary); border: 2px solid #fff; box-sizing: border-box; transition: transform 0.15s ease;
+}
+.pp-range:hover::-webkit-slider-thumb, .pp-range:focus-visible::-webkit-slider-thumb { transform: scale(1.2); }
+.pp-range:focus-visible::-webkit-slider-runnable-track { box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.25); }
+
+/* Actions: the sheet's button style, side by side */
+.pp-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 12px; }
+.pp-actions .small-action-btn { height: 36px; padding: 0 14px; }
+.pp-actions .small-action-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.pp-actions .pp-stop:hover { border-color: var(--stats-primary); color: var(--stats-primary); background: rgba(225, 29, 72, 0.08); }
 
 /* Action toast: the page version sits bottom-right at a fixed width; in the
    narrow popup span the width with equal gutters on both sides. */
@@ -214,13 +273,20 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
    sheet's own buttons are hidden by id, which its styles also use). */
 .ytt-popup .header-actions { margin-left: 8px; }
 .ytt-popup .header-actions > button { display: none !important; }
+/* ...except the Player, beside the menu button while something is playing
+   (it stays in the menu too). */
+.ytt-popup .header-actions > #nav-player.is-playing { display: flex !important; }
 .pp-nav-menu { width: auto; cursor: default; }
 .pp-nav-menu .dropdown-menu {
   left: auto; right: 0; width: 230px; max-height: 470px; overflow-y: auto;
   transform-origin: top right;
+  display: flex; flex-direction: column; gap: 4px;
 }
 .pp-nav-menu .dropdown-item { cursor: pointer; border: none; background: none; width: 100%; font: inherit; font-size: 13px; text-align: left; }
-.pp-nav-menu .dropdown-item.active { background: var(--stats-card-accent-bg); }
+/* Hover is neutral so it can't be mistaken for the open view (accent). */
+.pp-nav-menu .dropdown-item:hover { background: var(--stats-delete-btn-bg); color: var(--stats-text-primary); }
+.pp-nav-menu .dropdown-item.active,
+.pp-nav-menu .dropdown-item.active:hover { background: var(--stats-card-accent-bg); color: var(--stats-primary); }
 .pp-nav-menu .dropdown-item svg { width: 18px; height: 18px; flex-shrink: 0; }
 .pp-nav-menu .dropdown-item .pp-key { margin-left: auto; font-size: 11px; opacity: 0.6; font-family: "Roboto Mono", monospace; }
 .pp-nav-menu .pp-menu-sep { height: 1px; background: var(--stats-border); margin: 6px 4px; }

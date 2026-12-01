@@ -34,7 +34,7 @@ let backupSettings = {
   lastReminderTime: 0,
 };
 let retentionSettings = {
-  duration: 7, // Default 7 days
+  duration: -1, // Default: unlimited (never prune history)
 };
 let smartFullscreenSettings = {
   enabled: true,

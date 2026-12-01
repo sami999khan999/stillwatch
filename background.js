@@ -25,7 +25,7 @@ let backupSettings = {
   reminderUnit: "hours",
 };
 let retentionSettings = {
-  duration: 7,
+  duration: -1, // unlimited
 };
 let dislikeCountSettings = { enabled: true };
 let opacitySettings = { enabled: false, value: 0.5 };
@@ -282,6 +282,8 @@ runtime.onMessage.addListener((request, sender, sendResponse) => {
           safeResponse(await handlePlayerMessage(request, sender));
         } else if (request.action.startsWith("PLAYLIST_")) {
           safeResponse(await handlePlaylistMessage(request));
+        } else if (request.action.startsWith("GITHUB_")) {
+          safeResponse(await handleGithubMessage(request));
         } else if (request.action === "SAVE_SETTINGS") {
           handleSettingsUpdate(request);
           safeResponse({ success: true });
@@ -424,6 +426,7 @@ function handleDeleteVideo(uid) {
     }
   });
   storage.local.set({ ytt_history: allHistory });
+  githubSyncNoteDeleted(uid); // so it's deleted on the other devices too
 
   // Tell every tab to blacklist the uid (so the tab actually playing it stops
   // reporting) and push the pruned history so open sidebars update instantly.
@@ -460,6 +463,7 @@ function handleClearHistory() {
     },
   };
   storage.local.set({ ytt_history: allHistory });
+  githubSyncNoteCleared(); // so it's cleared on the other devices too
 }
 
 function handleWatchTimeReport(data) {
@@ -802,6 +806,9 @@ async function createBackup() {
     adBlockSettings: storageData.ytt_adblock_settings || adBlockSettings,
     keybindSettings: storageData.ytt_keybind_settings || keybindSettings,
     playlists: await playlistsForBackup(),
+    // Which part of allHistory came from other devices through GitHub sync,
+    // so a restore can tell this device's own time from theirs.
+    syncRemote: await githubSyncRemoteForBackup(),
     // Where the toggle button sits and how wide the sheet is.
     uiLayout: {
       ytt_toggle_pos: storageData.ytt_toggle_pos || null,
@@ -812,8 +819,9 @@ async function createBackup() {
     await self.yttDB.addBackup(data);
     console.log("Background: Backup created successfully.");
 
-    // Trigger failsafe sync to YouTube tabs (survives extension removal)
-    broadcastFailsafeSync(data);
+    // Trigger failsafe sync to YouTube tabs (survives extension removal).
+    // syncRemote stays out: page localStorage is small.
+    broadcastFailsafeSync({ ...data, syncRemote: undefined });
 
     // Purge old backups based on settings
     if (backupSettings.maxBackups) {
@@ -868,7 +876,7 @@ async function handleImportBackup(data) {
         reminderUnit: "hours",
       };
     retentionSettings = data.retentionSettings ||
-      data.ytt_retention_settings || { duration: 7 };
+      data.ytt_retention_settings || { duration: -1 };
     dislikeCountSettings = data.dislikeCountSettings ||
       data.ytt_dislike_settings || { enabled: true };
     opacitySettings = data.opacitySettings ||
@@ -916,6 +924,7 @@ async function handleImportBackup(data) {
     });
 
     await restorePlaylistsFromBackup(data);
+    await githubSyncAfterImport(data.syncRemote);
     if (data.uiLayout) {
       const layout = {};
       for (const key of ["ytt_toggle_pos", "ytt_sidebar_width"]) {

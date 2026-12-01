@@ -25,6 +25,7 @@ const JS_FILES = [
     'shared/modal-utils.js',
     'shared/db.js',
     'shared/dropdown.js',
+    'shared/glass-auto.js',
     'shared/suggestions.js',
     'shared/focus-mode.js',
     'shared/playlist-picker.js',
@@ -37,6 +38,7 @@ const JS_FILES = [
     'stats-tracker/tracking.js',
     'stats-tracker/sidebar-template.js',
     'stats-tracker/sidebar-events.js',
+    'sync/sync-ui.js',
     'stats-tracker/sidebar-ui.js',
     'stats-tracker/fullscreen-auto-hide.js',
     'stats-tracker/smart-fullscreen.js',
@@ -130,6 +132,8 @@ const BACKGROUND_FILES = [
     'src/playlists/playlists-core.js',
     'src/playlists/playlists-bg.js',
     'src/remote-player/player-bg.js',
+    'src/sync/sync-merge.js',
+    'src/sync/github-sync.js',
     'background.js'
 ];
 
