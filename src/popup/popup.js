@@ -28,8 +28,9 @@
     check: svg('<polyline points="20 6 9 17 4 12"/>'),
     skipBack: svg('<polygon points="19 20 9 12 19 4 19 20" fill="currentColor"/><line x1="5" y1="19" x2="5" y2="5"/>'),
     skipFwd: svg('<polygon points="5 4 15 12 5 20 5 4" fill="currentColor"/><line x1="19" y1="5" x2="19" y2="19"/>'),
-    rewind: svg('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>'),
-    forward: svg('<path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/>'),
+    // Back / forward 10 seconds: the arrow round, with "10" inside, as on YouTube.
+    rewind: svg('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12.5" y="15.6" text-anchor="middle" font-size="8.5" font-weight="700" font-family="Roboto, Arial, sans-serif" fill="currentColor" stroke="none">10</text>'),
+    forward: svg('<path d="M21 12a9 9 0 1 1-9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><text x="11.5" y="15.6" text-anchor="middle" font-size="8.5" font-weight="700" font-family="Roboto, Arial, sans-serif" fill="currentColor" stroke="none">10</text>'),
     volume: svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>'),
     volumeOff: svg('<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>'),
     external: svg('<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>'),
@@ -346,6 +347,11 @@
       const b = el("button", "nav-btn");
       b.id = `nav-${def.name}`;
       b.title = def.nav.title;
+      // With its shortcut, as in the menu (read on hover: it can be remapped).
+      b.addEventListener("mouseenter", () => {
+        const key = keybindSettings[MENU.find((m) => m?.view === def.name)?.bind];
+        b.title = key ? `${def.nav.title} (${key})` : def.nav.title;
+      });
       b.innerHTML = ICONS[def.nav.icon];
       b.addEventListener("click", () => showView(def.name));
       actions.insertBefore(b, close);
@@ -1161,7 +1167,7 @@
     const s = (await send({ action: "PLAYER_STATUS" })) || {};
     const queue = s.queue || [];
     const current = queue[s.index];
-    // While playing, the Player button shows beside the menu button (popup.css).
+    // The Player button in the header shows a dot while playing (popup.css).
     navBtns.player?.classList.toggle("is-playing", !!s.active && !s.paused);
     $("pp-empty").classList.toggle("hidden", !!s.active);
     $("pp-now").classList.toggle("hidden", !s.active);
@@ -1169,6 +1175,7 @@
       $("pp-title").textContent = s.title || current?.title || "Loading...";
       $("pp-channel").textContent = s.channel || current?.channel || "";
       $("pp-toggle").innerHTML = s.paused || s.loading ? ICONS.play : ICONS.pause;
+      $("pp-stage").classList.toggle("paused", !!(s.paused || s.loading));
       lastDuration = s.duration || 0;
       $("pp-dur").textContent = fmtClock(s.duration);
       $("pp-progress").setAttribute("aria-valuemax", String(Math.round(lastDuration)));
@@ -1232,37 +1239,44 @@
     html: `
       <ul id="pp-empty" class="popup-list"></ul>
       <div id="pp-now" class="popup-now hidden">
-        <div class="popup-embed">
+        <!-- The video with YouTube-style controls over it: they show on
+             hover and while paused, and fade out while it plays. -->
+        <div class="popup-embed" id="pp-stage">
           <img id="pp-poster" alt="">
           <iframe id="pp-embed" class="hidden" inert tabindex="-1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"></iframe>
           <video id="pp-pic" class="hidden" muted playsinline disablepictureinpicture></video>
           <div id="pp-wait" class="pp-wait hidden"><div class="loading-spinner"></div></div>
+          <div class="pp-ov">
+            <div class="pp-ov-top">
+              <label class="pp-autoplay" id="pp-autoplay-wrap" title="Autoplay is on: a suggested video plays when this one ends">
+                <input type="checkbox" id="pp-autoplay" aria-label="Autoplay">
+                <span class="pp-ap-track"><span class="pp-ap-knob">${ICONS.play}</span></span>
+              </label>
+              <button class="ov-btn sm" id="pp-show" title="Open on YouTube">${ICONS.external}</button>
+              <button class="ov-btn sm pp-stop" id="pp-stop" title="Clear the player: stop the video and empty its list">${ICONS.close}</button>
+            </div>
+            <div class="popup-controls">
+              <button class="ov-btn" id="pp-prev" title="Previous">${ICONS.skipBack}</button>
+              <button class="ov-btn" id="pp-back" title="Back 10s">${ICONS.rewind}</button>
+              <button class="ov-btn main" id="pp-toggle" title="Play / Pause (Ctrl+Shift+9)">${ICONS.play}</button>
+              <button class="ov-btn" id="pp-fwd" title="Forward 10s">${ICONS.forward}</button>
+              <button class="ov-btn" id="pp-next" title="Next">${ICONS.skipFwd}</button>
+            </div>
+            <div class="pp-ov-bottom">
+              <span class="pp-times"><span id="pp-cur" class="time-readout">0:00</span><span class="pp-times-sep">/</span><span id="pp-dur" class="time-readout">0:00</span></span>
+              <span class="pp-spacer"></span>
+              <div class="pp-volume">
+                <button class="ov-btn sm" id="pp-mute" title="Mute">${ICONS.volume}</button>
+                <input id="pp-vol" class="pp-range" type="range" min="0" max="1" step="0.05" aria-label="Volume">
+              </div>
+              <button class="ov-btn sm" id="pp-float" title="Floating player">${ICONS.pip}</button>
+            </div>
+          </div>
+          <div id="pp-progress" class="pp-seek" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuenow="0"><div id="pp-fill" class="pp-seek-fill" style="width:0%"></div></div>
         </div>
         <div class="popup-now-meta">
           <span id="pp-title" class="video-title"></span>
           <span id="pp-channel" class="video-channel"></span>
-        </div>
-        <div id="pp-progress" class="pp-seek" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuenow="0"><div id="pp-fill" class="pp-seek-fill" style="width:0%"></div></div>
-        <div class="pp-times"><span id="pp-cur" class="time-readout">0:00</span><span id="pp-dur" class="time-readout">0:00</span></div>
-        <div class="popup-controls">
-          <button class="ctrl-btn" id="pp-prev" title="Previous">${ICONS.skipBack}</button>
-          <button class="ctrl-btn" id="pp-back" title="Back 10s">${ICONS.rewind}</button>
-          <button class="ctrl-btn main" id="pp-toggle" title="Play / Pause (Ctrl+Shift+9)">${ICONS.play}</button>
-          <button class="ctrl-btn" id="pp-fwd" title="Forward 10s">${ICONS.forward}</button>
-          <button class="ctrl-btn" id="pp-next" title="Next">${ICONS.skipFwd}</button>
-        </div>
-        <div class="pp-volume">
-          <button class="ctrl-btn sm" id="pp-mute" title="Mute">${ICONS.volume}</button>
-          <input id="pp-vol" class="pp-range" type="range" min="0" max="1" step="0.05" aria-label="Volume">
-          <label class="pp-autoplay" id="pp-autoplay-wrap" title="Autoplay is on: a suggested video plays when this one ends">
-            <input type="checkbox" id="pp-autoplay" aria-label="Autoplay">
-            <span class="pp-ap-track"><span class="pp-ap-knob">${ICONS.play}</span></span>
-          </label>
-          <button class="ctrl-btn sm" id="pp-float" title="Floating player">${ICONS.pip}</button>
-        </div>
-        <div class="pp-actions">
-          <button class="small-action-btn secondary" id="pp-show">${ICONS.external} Open on YouTube</button>
-          <button class="small-action-btn secondary pp-stop" id="pp-stop" title="Stop and close the player">${ICONS.stop} Stop</button>
         </div>
       </div>
       <div id="pp-info" class="pp-info hidden"></div>
@@ -1320,6 +1334,27 @@
       };
       // Click or drag on the bar; the knob follows while dragging and the
       // player seeks on release.
+      // The controls over the video: shown while the pointer moves over it,
+      // hidden 2.5s after it stops (they stay up while paused, see CSS).
+      const stage = $("pp-stage");
+      let idleTimer = 0;
+      // Not while the pointer rests on a control (the seek bar, a button):
+      // as on YouTube, they stay up then.
+      const onControl = () => !!stage.querySelector(".pp-seek:hover, .ov-btn:hover, .pp-volume:hover, .pp-autoplay:hover, .pp-seek.dragging");
+      const wake = () => {
+        stage.classList.add("awake");
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(() => (onControl() ? wake() : stage.classList.remove("awake")), 2500);
+      };
+      stage.addEventListener("pointermove", wake);
+      stage.addEventListener("pointerdown", wake);
+      stage.addEventListener("pointerleave", () => { clearTimeout(idleTimer); stage.classList.remove("awake"); });
+      stage.addEventListener("focusin", wake);
+      // A click on the picture itself plays / pauses, as on YouTube.
+      stage.addEventListener("click", (e) => {
+        if (e.target.closest("button, input, label, .pp-seek")) return;
+        $("pp-toggle").click();
+      });
       const bar = $("pp-progress");
       const timeAt = (e) => {
         const r = bar.getBoundingClientRect();
