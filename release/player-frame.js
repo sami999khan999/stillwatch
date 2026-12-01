@@ -177,8 +177,9 @@
   }
 
   const port = chrome.runtime.connect({ name: `player-frame:${role}` });
-  const push = () => {
-    try { port.postMessage({ type: "status", status: status() }); } catch {}
+  // Sends the status (worked out now, or the one just worked out).
+  const push = (s = status()) => {
+    try { port.postMessage({ type: "status", status: s }); } catch {}
   };
 
   // The picture, streamed over local WebRTC connections, so the popup (and
@@ -261,7 +262,7 @@
         callPlayer("loadVideoById", { videoId: msg.id, startSeconds: Math.floor(msg.start || 0) });
         return void push();
       }
-      if (/^set-(rate|quality|captions)$/.test(msg.cmd)) return void setOption(msg).then(push);
+      if (/^set-(rate|quality|captions)$/.test(msg.cmd)) return void setOption(msg).then(() => push());
     }
     switch (msg.cmd) {
       case "toggle": holdPaused = false; if (v) { wantPlay = v.paused; v.paused ? v.play() : v.pause(); } break;
@@ -326,8 +327,8 @@
 
   // Status heartbeat; also counts the time toward the tracker's history.
   setInterval(() => {
-    push();
-    const s = status();
+    const s = status(); // once per beat: the same status is sent and counted
+    push(s);
     if (role !== "popup" && !s.paused && !s.adShowing && s.videoId) {
       chrome.runtime.sendMessage({
         action: "REPORT_WATCH_TIME",
@@ -370,7 +371,7 @@
     holdPaused = false;
   }, true);
   // Seek as soon as the video can, not on the next heartbeat.
-  document.addEventListener("loadeddata", () => { status(); push(); }, true);
+  document.addEventListener("loadeddata", () => push(), true); // status() seeks as it reads
 
   // ─── Lost connection ───
   // While the network is gone the video stalls (or YouTube shows its error
