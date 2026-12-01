@@ -80,6 +80,8 @@
         document.querySelector(".ytp-title-channel-name, .ytp-ce-channel-title")?.textContent?.trim() ||
         "",
       paused: v ? v.paused : true,
+      // Also in every heartbeat, so a missed "ended" message still counts.
+      ended: !!v && !ad && v.ended,
       currentTime: contentTime,
       duration: v && !ad && isFinite(v.duration) ? v.duration : 0,
       // YouTube's own volume setting when known: the element's is that times
@@ -321,7 +323,16 @@
   }, 1000);
 
   document.addEventListener("ended", (e) => {
-    if (e.target.tagName === "VIDEO") port.postMessage({ type: "ended" });
+    // An ad ending (or skipped to its end by the ad blocker) isn't the video.
+    if (e.target.tagName !== "VIDEO" || adShowing()) return;
+    port.postMessage({ type: "ended", videoId: status().videoId });
+    // What plays next is the extension's choice (its queue and Autoplay
+    // setting), not YouTube's own autoplay countdown in this frame.
+    if (role !== "popup") {
+      const cancel = () => document.querySelector(".ytp-autonav-endscreen-upnext-cancel-button")?.click();
+      setTimeout(cancel, 300);
+      setTimeout(cancel, 1500);
+    }
   }, true);
 
   // Autoplay can be held back until something asks for it. A frame opened

@@ -79,6 +79,13 @@ let savedVolume = null;
 chrome.storage.local.get("ytt_player_volume").then((r) => {
   if (typeof r.ytt_player_volume === "number") savedVolume = r.ytt_player_volume;
 }).catch(() => {});
+// Autoplay: when the last video ends, play the first suggested one (as on
+// YouTube). Remembered across sessions.
+let autoplayOn = true;
+chrome.storage.local.get("ytt_player_autoplay").then((r) => {
+  if (typeof r.ytt_player_autoplay === "boolean") autoplayOn = r.ytt_player_autoplay;
+});
+
 function frameUrl(role, id, startAt = 0, paused = false) {
   let url = `https://www.youtube.com/watch?v=${id}&ytt_frame=${role}`;
   if (role === "bg" && savedVolume != null) url += `&ytt_vol=${savedVolume}`;
@@ -121,10 +128,14 @@ async function playerOpen(video, startAt = 0) {
 }
 
 async function playerPlay(video, startAt = 0) {
-  const state = await getPlayerState();
+  let state = await getPlayerState();
   const existing = state.queue.findIndex((v) => v.id === video.id);
   if (existing >= 0) {
     state.index = existing;
+  } else if (state.source?.type === "playlist") {
+    // A video from outside the playlist doesn't join it: the playlist ends
+    // and this plays on its own (with its suggestions to follow).
+    state = { queue: [video], index: 0, lastTime: 0, source: null };
   } else {
     state.queue.splice(state.index + 1, 0, video);
     state.index += 1;
@@ -134,18 +145,96 @@ async function playerPlay(video, startAt = 0) {
   return playerOpen(video, startAt);
 }
 
-async function playerStep(dir) {
-  const state = await getPlayerState();
-  const next = state.index + dir;
-  if (next < 0 || next >= state.queue.length) {
-    if (dir > 0) playerCommand({ cmd: "next" }); // let YouTube pick
-    else playerCommand({ cmd: "seek", time: 0 });
-    return;
+// `auto`: the video ended by itself (Next was not pressed). Past the end of
+// the list: more of a YouTube playlist if there is more, else a suggested
+// video (when it ended by itself, only with Autoplay on).
+async function playerStep(dir, auto = false) {
+  let state = await getPlayerState();
+  let next = state.index + dir;
+  if (next < 0) return playerCommand({ cmd: "seek", time: 0 });
+  if (next >= state.queue.length) {
+    if (await extendPlaylist()) state = await getPlayerState();
+    if (next >= state.queue.length) return auto && !autoplayOn ? undefined : playSuggested();
   }
   state.index = next;
   state.lastTime = 0;
   await setPlayerState(state);
+  // Nearly at the end of a YouTube playlist: fetch more ahead of time.
+  if (next >= state.queue.length - 2) extendPlaylist();
   return playerOpen(state.queue[next]);
+}
+
+// ─── More of a YouTube playlist ───
+// A playlist starts with its first batches; a mix with the 25 or so YouTube
+// gives at first. Near the end more are fetched: the rest of a playlist, or a
+// mix's next batch (YouTube makes a mix longer from its last video on).
+let extending = null;
+const listDone = new Set(); // playlists already read to their end
+function extendPlaylist() {
+  return (extending ||= (async () => {
+    try {
+      const state = await getPlayerState();
+      const src = state.source;
+      if (src?.type !== "playlist" || !String(src.id).startsWith("yt:")) return 0;
+      const listId = src.id.slice(3);
+      const last = state.queue.at(-1);
+      if (!last || listDone.has(listId)) return 0;
+      const isMix = src.mix || /^RD/.test(listId);
+      const found = isMix ? await ytData.fetchMixFrom(listId, last.id) : (await ytData.fetchPlaylist(listId, 60)).videos;
+      // Re-read: the state may have moved on while fetching.
+      const now = await getPlayerState();
+      if (now.source?.id !== src.id) return 0;
+      const have = new Set(now.queue.map((v) => v.id));
+      const fresh = found
+        .filter((v) => v.id && !have.has(v.id))
+        .map(({ id, title, channel, length }) => ({ id, title, channel: channel || "", length }));
+      if (!isMix) listDone.add(listId);
+      if (!fresh.length) return 0;
+      now.queue.push(...fresh);
+      await setPlayerState(now);
+      return fresh.length;
+    } catch (e) {
+      console.warn("Player: couldn't load more of the playlist:", e);
+      return 0;
+    } finally {
+      extending = null;
+    }
+  })());
+}
+
+// ─── Suggested videos ───
+const relatedCache = new Map(); // videoId -> suggested videos
+async function relatedFor(id) {
+  if (relatedCache.has(id)) return relatedCache.get(id);
+  // Tried twice: a failed fetch (network, a hiccup) isn't remembered.
+  let list = await ytData.fetchRelated(id).catch(() => []);
+  if (!list.length) list = await ytData.fetchRelated(id).catch(() => []);
+  if (list.length) {
+    if (relatedCache.size > 30) relatedCache.delete(relatedCache.keys().next().value);
+    relatedCache.set(id, list);
+  }
+  return list;
+}
+// Play the first suggested video that hasn't played yet. After a playlist
+// ends it plays on its own; otherwise it joins Up Next.
+async function playSuggested() {
+  const state = await getPlayerState();
+  const current = state.queue[state.index];
+  if (!current) return;
+  const played = new Set(state.queue.map((v) => v.id));
+  const pick = (await relatedFor(current.id)).find((v) => !played.has(v.id));
+  if (!pick) return;
+  const video = { id: pick.id, title: pick.title, channel: pick.channel || "", length: pick.length };
+  const now = await getPlayerState();
+  if (now.source?.type === "playlist") {
+    await setPlayerState({ queue: [video], index: 0, lastTime: 0, source: null });
+  } else {
+    now.queue.splice(now.index + 1, 0, video);
+    now.index += 1;
+    now.lastTime = 0;
+    await setPlayerState(now);
+  }
+  return playerOpen(video);
 }
 
 async function playerCommand(command) {
@@ -183,9 +272,14 @@ async function savePosition(status) {
     await setPlayerState(state);
   }
 }
-async function onEnded() {
-  const state = await getPlayerState();
-  if (state.index < state.queue.length - 1) playerStep(1);
+// The video reached its end: the next in the list, or (with Autoplay) a
+// suggested one. Once per ending: both the "ended" message and the status
+// heartbeat report it.
+let endedFor = null;
+function onEnded(videoId) {
+  if (!videoId || endedFor === videoId) return;
+  endedFor = videoId;
+  return playerStep(1, true);
 }
 
 // Keep the popup's muted picture in step with the player: same video, same
@@ -238,8 +332,11 @@ chrome.runtime.onConnect.addListener((port) => {
           }
         }
         savePosition(msg.status);
+        if (msg.status.ended) onEnded(msg.status.videoId);
+        // Played again from the start: it can end again.
+        else if (endedFor === msg.status.videoId && msg.status.currentTime < msg.status.duration - 2) endedFor = null;
         syncPicture(pictureStatus);
-      } else if (msg.type === "ended") onEnded();
+      } else if (msg.type === "ended") onEnded(msg.videoId || bgStatus?.videoId);
       else if (msg.type === "stream-offer") streamTo.get(msg.sid)?.postMessage({ type: "stream-offer", sdp: msg.sdp, sid: msg.sid });
       else if (msg.type === "stream-error") streamTo.get(msg.sid)?.postMessage({ type: "stream-failed" });
     });
@@ -386,9 +483,13 @@ async function handlePlayerMessage(request) {
       const videos = (request.videos || []).filter((v) => v?.id);
       if (!videos.length) return { success: false };
       const index = Math.min(Math.max(0, request.index || 0), videos.length - 1);
-      const source = request.source?.id ? { type: "playlist", id: request.source.id, name: request.source.name || "" } : null;
+      const source = request.source?.id
+        ? { type: "playlist", id: request.source.id, name: request.source.name || "", mix: !!request.source.mix }
+        : null;
+      if (source) listDone.delete(String(source.id).slice(3));
       await setPlayerState({ queue: videos, index, lastTime: 0, source });
       await playerOpen(videos[index]);
+      if (index >= videos.length - 2) extendPlaylist();
       return { success: true };
     }
     case "PLAYER_REMOVE": {
@@ -413,6 +514,10 @@ async function handlePlayerMessage(request) {
       }
       await playerCommand(request);
       return { success: true };
+    case "PLAYER_AUTOPLAY":
+      autoplayOn = !!request.on;
+      chrome.storage.local.set({ ytt_player_autoplay: autoplayOn }).catch(() => {});
+      return { success: true, autoplay: autoplayOn };
     case "PLAYER_NET_BACK":
       // From the offscreen page when the network returns: reload its frame
       // only if it never connected (it was loaded while offline). A frame
@@ -430,6 +535,7 @@ async function handlePlayerMessage(request) {
         queue: state.queue,
         index: state.index,
         source: state.source || null,
+        autoplay: autoplayOn,
       };
     }
     case "PLAYER_SHOW": {

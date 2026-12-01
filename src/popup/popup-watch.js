@@ -94,6 +94,7 @@
     tab = name;
     $("pp-tabs").querySelectorAll(".pp-tab").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
     $("pp-queue-section").classList.toggle("tab-off", name !== "queue");
+    $("pp-related-section").classList.toggle("tab-off", name !== "queue");
     $("pp-comments").classList.toggle("tab-off", name !== "comments");
     if (name === "comments") loadComments();
   }
@@ -144,6 +145,20 @@
     $("pw-desc-text").textContent = info?.description || "";
     $("pw-desc").classList.toggle("empty", !!info && !info.description);
     $("pw-c-n").textContent = info?.commentCount || "";
+    paintRelated();
+  }
+
+  // ─── Suggested videos (for a video played on its own) ───
+  let relatedFor = null;
+  function paintRelated() {
+    const list = $("pp-related");
+    if (!list) return;
+    const key = info ? videoId : null;
+    if (key === relatedFor && list.childElementCount) return;
+    relatedFor = key;
+    if (!info) return void list.replaceChildren(window.pp.messageRow("Loading suggestions…", true));
+    const items = (info.related || []).slice(0, 20);
+    list.replaceChildren(...(items.length ? items.map((v) => window.pp.videoRow(v)) : [window.pp.messageRow("No suggestions for this video.")]));
   }
 
   // ─── Like / dislike ───

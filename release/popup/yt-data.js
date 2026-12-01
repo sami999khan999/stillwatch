@@ -32,7 +32,7 @@ const ytData = (() => {
         if (pl) return void add(pl);
       }
       // Search results, channel pages, playlists (and the watch page's list).
-      const vr = o.videoRenderer || o.playlistVideoRenderer || o.playlistPanelVideoRenderer;
+      const vr = o.videoRenderer || o.playlistVideoRenderer || o.playlistPanelVideoRenderer || o.compactVideoRenderer;
       if (vr?.videoId) {
         add({
           id: vr.videoId,
@@ -283,6 +283,20 @@ const ytData = (() => {
     return { title, videos };
   }
 
+  // The suggested videos beside a watch page's video.
+  const relatedOf = (data) => collectVideos(data?.contents?.twoColumnWatchNextResults?.secondaryResults || {});
+  async function fetchRelated(videoId) {
+    const { data } = await fetchPage(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`);
+    return relatedOf(data);
+  }
+  // A mix has no end: watching from its last video gives the next batch.
+  async function fetchMixFrom(listId, videoId) {
+    const { data } = await fetchPage(
+      `https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&list=${encodeURIComponent(listId)}`,
+    );
+    return collectVideos(data?.contents?.twoColumnWatchNextResults?.playlist?.playlist?.contents || []);
+  }
+
   // Channels in a chunk of page data (the subscriptions list).
   function collectChannels(root, seen = new Set()) {
     const out = [];
@@ -331,7 +345,7 @@ const ytData = (() => {
 
   return {
     textOf, collectVideos, collectChips, collectChannels, nextToken, jsonAfter, fetchPage, fetchMore, api,
-    playlistIdFrom, fetchPlaylist, fetchSubscriptions,
+    playlistIdFrom, fetchPlaylist, fetchSubscriptions, relatedOf, fetchRelated, fetchMixFrom,
   };
 })();
 

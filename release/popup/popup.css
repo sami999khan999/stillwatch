@@ -606,3 +606,24 @@ html:not([dark]) .pp-cm-link { color: #065fd4; }
 
 /* Floating player button: lit while the picture is floating */
 #pp-float.on { color: var(--stats-primary); }
+
+/* Suggested videos, under the player for a video played on its own. */
+#pp-related-section { margin-top: 14px; }
+
+/* Autoplay: a small switch beside the volume, as on YouTube's player. */
+.pp-autoplay { position: relative; display: flex; align-items: center; height: 32px; padding: 0 6px; cursor: pointer; }
+.pp-autoplay input { position: absolute; opacity: 0; width: 0; height: 0; }
+.pp-ap-track {
+  position: relative; width: 34px; height: 14px; border-radius: 14px;
+  background: var(--stats-progress-track); transition: background 0.2s;
+}
+.pp-ap-knob {
+  position: absolute; top: 50%; left: 0; width: 20px; height: 20px; margin-top: -10px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--stats-text-secondary); color: var(--stats-bg, #fff);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.2s, background 0.2s;
+}
+.pp-ap-knob svg { width: 10px; height: 10px; }
+.pp-autoplay input:checked + .pp-ap-track { background: rgba(225, 29, 72, 0.4); }
+.pp-autoplay input:checked + .pp-ap-track .pp-ap-knob { transform: translateX(14px); background: var(--stats-primary); color: #fff; }
+.pp-autoplay input:focus-visible + .pp-ap-track { box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.25); }

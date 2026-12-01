@@ -729,7 +729,7 @@
       index = 0;
     }
     const list = videos.map(({ id, title, channel, length }) => ({ id, title, channel: channel || p.channel || "", length }));
-    await send({ action: "PLAYER_PLAY_LIST", videos: list, index, source: { id: `yt:${p.id}`, name: p.title || "YouTube playlist" } });
+    await send({ action: "PLAYER_PLAY_LIST", videos: list, index, source: { id: `yt:${p.id}`, name: p.title || "YouTube playlist", mix: !!p.mix } });
     showView("player");
     refreshPlayer();
   }
@@ -1131,6 +1131,13 @@
     $("pp-wait").classList.toggle("hidden", ready || (!!s.paused && !s.loading));
   }
 
+  function setAutoplayUI(on) {
+    $("pp-autoplay").checked = on;
+    $("pp-autoplay-wrap").title = on
+      ? "Autoplay is on: a suggested video plays when this one ends"
+      : "Autoplay is off";
+  }
+
   async function refreshPlayer() {
     const s = (await send({ action: "PLAYER_STATUS" })) || {};
     const queue = s.queue || [];
@@ -1138,7 +1145,6 @@
     // While playing, the Player button shows beside the menu button (popup.css).
     navBtns.player?.classList.toggle("is-playing", !!s.active && !s.paused);
     $("pp-empty").classList.toggle("hidden", !!s.active);
-    $("pp-queue-section").classList.toggle("hidden", !queue.length);
     $("pp-now").classList.toggle("hidden", !s.active);
     if (s.active) {
       $("pp-title").textContent = s.title || current?.title || "Loading...";
@@ -1154,6 +1160,14 @@
       if (document.activeElement !== $("pp-vol")) setVolumeUI(s.muted ? 0 : s.volume ?? 1);
     }
     updatePicture(s, current);
+    // Suggested videos (and Autoplay) for a video played on its own, not
+    // for a playlist. popup-watch.js fills the list.
+    const single = s.source?.type !== "playlist";
+    $("pp-related-section").classList.toggle("hidden", !s.active || !single);
+    // Outside a playlist, Up Next shows only while something is queued to
+    // play after this video (videos already played don't count).
+    $("pp-queue-section").classList.toggle("hidden", !queue.length || (single && s.index >= queue.length - 1));
+    if (document.activeElement !== $("pp-autoplay")) setAutoplayUI(s.autoplay !== false);
 
     // popup-watch.js shows the video's YouTube page details under the player.
     document.dispatchEvent(new CustomEvent("pp-player-status", { detail: { ...s, current: s.active ? queue[s.index] || null : null } }));
@@ -1221,6 +1235,10 @@
         <div class="pp-volume">
           <button class="ctrl-btn sm" id="pp-mute" title="Mute">${ICONS.volume}</button>
           <input id="pp-vol" class="pp-range" type="range" min="0" max="1" step="0.05" aria-label="Volume">
+          <label class="pp-autoplay" id="pp-autoplay-wrap" title="Autoplay is on: a suggested video plays when this one ends">
+            <input type="checkbox" id="pp-autoplay" aria-label="Autoplay">
+            <span class="pp-ap-track"><span class="pp-ap-knob">${ICONS.play}</span></span>
+          </label>
           <button class="ctrl-btn sm" id="pp-float" title="Floating player">${ICONS.pip}</button>
         </div>
         <div class="pp-actions">
@@ -1238,6 +1256,13 @@
           </div>
         </div>
         <ul id="pp-queue" class="popup-list"></ul>
+      </div>
+      <div id="pp-related-section" class="hidden">
+        <div class="pp-view-head">
+          <h3 class="pp-view-title"><span class="pp-view-name">Suggested</span></h3>
+          <div class="pp-tools">${yttViewToggleHTML()}</div>
+        </div>
+        <ul id="pp-related" class="popup-list ytt-cardable"></ul>
       </div>
       <div id="pp-comments" class="pp-comments tab-off"></div>`,
     onShow() {
@@ -1331,6 +1356,12 @@
         e.preventDefault(); // no page scroll, no native slider step
         if (seek !== undefined) seekTo(lastTime + seek);
         else setVolume(Math.round(Math.min(1, Math.max(0, +$("pp-vol").value + vol)) * 100) / 100);
+      });
+      $("pp-autoplay").addEventListener("change", (e) => {
+        const on = e.target.checked;
+        setAutoplayUI(on);
+        send({ action: "PLAYER_AUTOPLAY", on });
+        toast("Autoplay", on ? "On: a suggested video plays when this one ends" : "Off", ICONS.play);
       });
       $("pp-show").addEventListener("click", () => send({ action: "PLAYER_SHOW" }));
       $("pp-float").addEventListener("click", toggleFloating);

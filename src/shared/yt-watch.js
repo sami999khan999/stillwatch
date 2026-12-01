@@ -310,7 +310,7 @@ const ytWatch = (() => {
     const page = await ytData.fetchPage(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`);
     if (!page.data) throw new Error("Couldn't read the video's page");
     cfg = page.cfg;
-    return { ...readWatch(page.data, videoId), signedIn: !!page.cfg.loggedIn };
+    return { ...readWatch(page.data, videoId), related: ytData.relatedOf(page.data), signedIn: !!page.cfg.loggedIn };
   }
   const needCfg = async (videoId) => cfg || (await watchInfo(videoId), cfg);
 
