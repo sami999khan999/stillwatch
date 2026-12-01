@@ -39,6 +39,14 @@
     }
     #masthead-container, ytd-masthead, #frosted-glass,
     ytd-popup-container, tp-yt-iron-overlay-backdrop { display: none !important; }
+    /* The rest of the watch page: in a large frame (the floating player
+       window) YouTube draws it over the player: the title and its buttons,
+       the suggestions column, comments, chat. Only the player shows. */
+    ytd-watch-flexy #secondary, ytd-watch-flexy #below, ytd-watch-metadata,
+    ytd-watch-flexy #related, ytd-comments, ytd-live-chat-frame, #chat-container,
+    ytd-watch-flexy #panels, ytd-engagement-panel-section-list-renderer,
+    ytd-watch-next-secondary-results-renderer, #guide, tp-yt-app-drawer,
+    .ytp-fullscreen-grid, .ytp-fullscreen-quick-actions { display: none !important; }
   `;
   // The popup's frame is only the picture (the sound plays in the background,
   // driven by the popup's own controls): no YouTube controls on it.
@@ -429,22 +437,24 @@
     const tell = (what, extra = {}) => window.parent.postMessage({ yttFloat: what, ...extra }, parentOrigin);
     const css = document.createElement("style");
     css.textContent = `
+      /* Small and out of the way: the window is the video. */
       #ytt-float-btn {
-        position: fixed; z-index: 2147483647; top: 14px; left: 50%; transform: translateX(-50%);
-        display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px 0 14px;
-        border: none; border-radius: 100px; cursor: pointer;
-        background: #ff0033; color: #fff; font: 700 14px/1 "Roboto", system-ui, sans-serif;
-        box-shadow: 0 6px 22px rgba(255, 0, 51, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.15);
-        transition: transform 0.15s, filter 0.15s;
+        position: fixed; z-index: 2147483647; top: 10px; right: 10px;
+        display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0;
+        border: none; border-radius: 50%; cursor: pointer;
+        background: rgba(0, 0, 0, 0.55); color: #fff; opacity: 0.75;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+        transition: opacity 0.15s, background 0.15s, transform 0.15s;
       }
-      #ytt-float-btn:hover { filter: brightness(1.08); transform: translateX(-50%) scale(1.04); }
-      #ytt-float-btn svg { width: 20px; height: 20px; }
-      #ytt-float-btn[hidden] { display: none; }
+      #ytt-float-btn:hover { opacity: 1; background: #ff0033; transform: scale(1.06); }
+      #ytt-float-btn svg { width: 18px; height: 18px; }
+      #ytt-float-btn[hidden], #ytt-float-btn.ytt-no-pip { display: none; }
     `;
     const btn = document.createElement("button");
     btn.id = "ytt-float-btn";
     btn.type = "button";
-    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><rect x="11.5" y="11" width="8" height="6" rx="1.2" fill="currentColor"/></svg><span>Float on top</span>`;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><rect x="11.5" y="11" width="8" height="6" rx="1.2" fill="currentColor"/></svg>`;
+    btn.title = "Float on top of every window";
     btn.addEventListener("click", async (e) => {
       e.stopPropagation();
       const v = getVideo();
@@ -468,7 +478,11 @@
     document.addEventListener("loadeddata", (e) => e.target.tagName === "VIDEO" && tell("ready"), true);
     // The window's own "bring it back" button.
     window.addEventListener("message", (e) => {
-      if (e.origin === parentOrigin && e.data?.yttFloat === "exit") document.exitPictureInPicture().catch(() => {});
+      if (e.origin !== parentOrigin) return;
+      if (e.data?.yttFloat === "exit") document.exitPictureInPicture().catch(() => {});
+      // The window floats by itself (see float.js): no second floating video.
+      else if (e.data?.yttFloat === "hide-pip") btn.classList.add("ytt-no-pip");
+      else if (e.data?.yttFloat === "show-pip") btn.classList.remove("ytt-no-pip");
     });
     // The floating video's next / previous buttons step through our queue.
     const media = () => {
