@@ -978,8 +978,10 @@
   }
   function waitForStream(url) {
     clearTimeout(fallbackTimer);
-    if (streaming) return;
+    // Always the newest video: if the stream fails later, the fallback frame
+    // loads this one (a stale URL here loaded the previous video).
     pendingUrl = url;
+    if (streaming) return;
     fallbackTimer = setTimeout(() => !streaming && pendingUrl && loadFrame(pendingUrl), 4000);
   }
   async function onStreamOffer(port, msg) {
@@ -1019,6 +1021,18 @@
     $("pp-pic").classList.add("hidden");
     if (pendingUrl) loadFrame(pendingUrl);
   }
+  // The video the picture is for. When it changes, the old stream (its last
+  // frame frozen once that player is gone) gives way to the thumbnail until
+  // the new video's stream arrives.
+  let shownId = null;
+  function dropStream() {
+    clearTimeout(fallbackTimer);
+    try { pc?.close(); } catch {}
+    pc = null;
+    streaming = false;
+    $("pp-pic").srcObject = null;
+    $("pp-pic").classList.add("hidden");
+  }
   let playerPort = null;
   let reopened = false;
   function connectPlayer() {
@@ -1031,8 +1045,17 @@
         // not on a later reconnect).
         if (!msg.sync || (msg.playing && !reopened)) showView("player");
         reopened = true;
-        showPoster(msg.video?.id);
+        const id = msg.video?.id || null;
+        if (shownId && id !== shownId && streaming) {
+          dropStream();
+          // A floating window keeps its frame (no new connection), so ask.
+          port.postMessage({ type: "stream-request" });
+        }
+        shownId = id;
+        showPoster(id);
         waitForStream(msg.url);
+      } else if (msg.type === "focus") {
+        showView("player");
       } else if (msg.type === "stream-offer") {
         onStreamOffer(port, msg).catch(onStreamLost);
         return;
@@ -1041,12 +1064,8 @@
         return;
       } else if (msg.type === "stop") {
         pendingUrl = null;
-        clearTimeout(fallbackTimer);
-        try { pc?.close(); } catch {}
-        pc = null;
-        streaming = false;
-        $("pp-pic").srcObject = null;
-        $("pp-pic").classList.add("hidden");
+        shownId = null;
+        dropStream();
         showPoster(null);
         $("pp-embed").src = "about:blank";
         $("pp-embed").classList.add("hidden");
