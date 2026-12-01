@@ -189,13 +189,24 @@
   function stopStream(sid) {
     for (const [id, conn] of streams) {
       if (sid && id !== sid) continue;
-      try { conn.close(); } catch {}
+      try { conn.close?.(); } catch {}
       streams.delete(id);
     }
   }
+  // A new frame is asked for its picture as soon as it connects, before
+  // YouTube has made its <video>: wait for it (up to 15s) rather than fail,
+  // which would send the popup to its fallback frame.
   async function startStream(sid) {
     stopStream(sid);
-    const v = getVideo();
+    const claim = {};
+    streams.set(sid, claim); // a newer request for this viewer replaces it
+    let v = getVideo();
+    for (let i = 0; !v?.captureStream && i < 60 && streams.get(sid) === claim; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      v = getVideo();
+    }
+    if (streams.get(sid) !== claim) return;
+    streams.delete(sid);
     if (!v?.captureStream) return port.postMessage({ type: "stream-error", sid });
     const conn = new RTCPeerConnection();
     streams.set(sid, conn);
@@ -228,7 +239,8 @@
     if (role === "bg") {
       if (msg.cmd === "stream-start") return void startStream(msg.sid);
       if (msg.cmd === "stream-answer") {
-        streams.get(msg.sid)?.setRemoteDescription({ type: "answer", sdp: msg.sdp }).catch(() => {});
+        const conn = streams.get(msg.sid);
+        if (conn instanceof RTCPeerConnection) conn.setRemoteDescription({ type: "answer", sdp: msg.sdp }).catch(() => {});
         return;
       }
       if (msg.cmd === "stream-stop") return void stopStream(msg.sid);
@@ -308,7 +320,7 @@
   setInterval(() => {
     push();
     const s = status();
-    if (role !== "popup" && !s.paused && s.videoId) {
+    if (role !== "popup" && !s.paused && !s.adShowing && s.videoId) {
       chrome.runtime.sendMessage({
         action: "REPORT_WATCH_TIME",
         delta: 1,
