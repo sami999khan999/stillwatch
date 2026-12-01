@@ -38,15 +38,20 @@ const ytData = (() => {
         const rows = md?.metadata?.contentMetadataViewModel?.metadataRows || [];
         const badge = JSON.stringify(lv.contentImage || {}).match(/"text":"(\d+(?::\d+)+)"/);
         // Usually two lines: channel, then views · date. On a channel's own
-        // page there's only the second.
+        // page there's only the second, and some layouts put the views first,
+        // so the channel is the first part that isn't a count or a date.
         const parts = (row) => (row?.metadataParts || []).map((p) => textOf(p.text)).filter(Boolean);
-        const twoLines = rows.length > 1;
+        const all = rows.flatMap(parts);
+        const isStat = (t) =>
+          /^[\d.,]+\s*[KMB]?(\s+(views?|watching|subscribers?))?$/i.test(t) ||
+          /\b(views?|watching|waiting)\b|\bago$|^(Streamed|Premiered?|Scheduled|Updated)\b/i.test(t);
+        const channel = all.find((t) => !isStat(t)) || "";
         add({
           id: lv.contentId,
           title: textOf(md?.title),
-          channel: twoLines ? parts(rows[0])[0] || "" : "",
+          channel,
           length: badge?.[1] || "",
-          extra: parts(twoLines ? rows[1] : rows[0]).join(" · "),
+          extra: all.filter((t) => t !== channel).join(" · "),
         });
         return;
       }

@@ -31,6 +31,8 @@
     "*://*.youtube.com/*",
     "https://zenquotes.io/*",
     "https://returnyoutubedislikeapi.com/*",
+    "https://api.github.com/*",
+    "https://github.com/login/*",
     "*://*.youtube-nocookie.com/*"
   ],
   "content_scripts": [
