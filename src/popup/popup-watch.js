@@ -100,17 +100,57 @@
   }
 
   // ─── Details ───
+  // Kept for the browser session too (the popup is a new page each time it
+  // opens): a reopened popup shows them at once, then refreshes them quietly
+  // so likes and subscriptions stay current.
+  const STORE = "ytt_watch_info";
+  const KEEP = 6;
+  async function storedInfo(id) {
+    try {
+      return (await chrome.storage.session.get(STORE))[STORE]?.[id]?.info || null;
+    } catch {
+      return null;
+    }
+  }
+  async function storeInfo(id, got) {
+    try {
+      const all = (await chrome.storage.session.get(STORE))[STORE] || {};
+      all[id] = { at: Date.now(), info: got };
+      const keep = Object.entries(all).sort((a, b) => b[1].at - a[1].at).slice(0, KEEP);
+      await chrome.storage.session.set({ [STORE]: Object.fromEntries(keep) });
+    } catch {}
+  }
+
+  // After a like or subscribe: what YouTube now says, for the next time the
+  // popup opens (what's shown already has the change).
+  function restoreLater(id) {
+    setTimeout(() => {
+      ytWatch.watchInfo(id).then((got) => {
+        if (typeof infoCache.get(id)?.dislikes === "number") got.dislikes = infoCache.get(id).dislikes;
+        storeInfo(id, got);
+      }).catch(() => {});
+    }, 1500);
+  }
+
   async function load(id) {
     info = infoCache.get(id) || null;
+    let fromStore = false;
+    if (!info) {
+      info = await storedInfo(id);
+      if (videoId !== id) return;
+      fromStore = !!info;
+      if (info) infoCache.set(id, info);
+    }
     if (info) {
       rated = info.likes.status;
       subbed = info.channel.subscribed;
     }
     render();
-    if (info) return;
+    if (info && !fromStore) return;
     try {
       const got = await ytWatch.watchInfo(id);
       infoCache.set(id, got);
+      storeInfo(id, got);
       if (videoId === id) {
         info = got;
         rated = got.likes.status;
@@ -119,13 +159,24 @@
         if (tab === "comments") loadComments();
       }
     } catch (e) {
-      if (videoId === id) $("pw-meta").textContent = e.message || "Couldn't load the video's details";
+      // A failed refresh keeps what's shown.
+      if (videoId === id && !fromStore) $("pw-meta").textContent = e.message || "Couldn't load the video's details";
     }
-    // Dislikes come from Return YouTube Dislike (YouTube hides them).
+    // Dislikes come from Return YouTube Dislike (YouTube hides them). Kept
+    // with the details, so a reopened popup has them at once too.
+    if (typeof info?.dislikes === "number" && videoId === id) {
+      dislikes = info.dislikes;
+      paintLikes();
+    }
     send({ action: "GET_DISLIKE_COUNT", videoId: id }).then((d) => {
       if (videoId === id && d && typeof d.dislikes === "number") {
         dislikes = d.dislikes;
         paintLikes();
+        const cached = infoCache.get(id);
+        if (cached) {
+          cached.dislikes = d.dislikes;
+          storeInfo(id, cached);
+        }
       }
     });
   }
@@ -133,9 +184,17 @@
   function render() {
     const v = currentVideo();
     const ch = info?.channel || {};
+    // The avatar's place is kept from the start (a grey circle until the
+    // picture arrives), so nothing beside it moves when it does.
     const pic = $("pw-ch-pic");
-    pic.classList.toggle("hidden", !ch.avatar);
-    if (ch.avatar && pic.src !== ch.avatar) pic.src = ch.avatar;
+    if (!ch.avatar) {
+      pic.removeAttribute("src");
+      pic.classList.remove("loaded");
+    } else if (pic.getAttribute("src") !== ch.avatar) {
+      pic.classList.remove("loaded");
+      pic.onload = () => pic.classList.add("loaded");
+      pic.src = ch.avatar;
+    }
     $("pw-ch-name").textContent = ch.name || v.channel || "";
     paintSubCount();
     paintSub();
@@ -194,6 +253,7 @@
     paintLikes();
     try {
       await ytWatch.rate(id, next === "none" ? "remove" : next);
+      restoreLater(id);
     } catch (e) {
       if (videoId === id) {
         info.likes.status = before;
@@ -229,6 +289,7 @@
     paintSub();
     try {
       await ytWatch.subscribe(ch.id, want, videoId);
+      restoreLater(videoId);
       toast(want ? "Subscribed" : "Unsubscribed", ch.name, want ? ICONS.check : ICONS.close);
     } catch (e) {
       ch.subscribed = !want;
@@ -465,16 +526,59 @@
         };
         text.append(a);
       } else if (p.url) {
-        const a = el("a", "pp-cm-link", p.text);
+        // A long web address is shortened, as YouTube does; the whole of it
+        // shows on hover.
+        const isAddress = /^(https?:\/\/|www\.)/i.test(p.text || "");
+        const label = isAddress && p.text.length > 40 ? `${p.text.replace(/^https?:\/\/(www\.)?/i, "").slice(0, 36)}…` : p.text;
+        const a = el("a", `pp-cm-link${isAddress ? " url" : ""}`, label);
         a.href = p.url;
+        a.title = p.url;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
+        if (isAddress) a.insertAdjacentHTML("beforeend", ICONS.external);
         text.append(a);
       } else text.append(document.createTextNode(p.text || ""));
     }
+    // Like: a button when YouTube sent the action (signed in), else the count.
     const foot = el("div", "pp-cm-foot");
-    foot.innerHTML = ICONS.thumbUp;
-    foot.append(el("span", "", c.likes || ""));
+    const canLike = !!(c.likeAction || c.unlikeAction);
+    const like = el(canLike ? "button" : "span", "pp-cm-like");
+    like.innerHTML = ICONS.thumbUp;
+    const n = el("span", "", "");
+    like.append(n);
+    let liked = !!c.liked;
+    // YouTube's counts are text ("1.2K"): only a plain number can move by
+    // one. Newer data gives the count without your like (likesLiked is the
+    // one with it); older data's count includes it.
+    const base = (() => {
+      const plain = String(c.likes || "").trim();
+      if (!/^\d+$/.test(plain)) return null;
+      return +plain - (liked && !c.likesLiked ? 1 : 0);
+    })();
+    const paint = () => {
+      like.classList.toggle("on", liked);
+      n.textContent = base != null ? String(base + (liked ? 1 : 0) || "") : (liked && c.likesLiked) || c.likes || "";
+      if (canLike) like.title = liked ? "Unlike" : "Like";
+    };
+    paint();
+    if (canLike) {
+      like.onclick = async () => {
+        const action = liked ? c.unlikeAction : c.likeAction;
+        if (!action) return;
+        liked = !liked; // at once; put back if YouTube refuses
+        paint();
+        like.disabled = true;
+        try {
+          await ytWatch.rateComment(action, comments.forVideo);
+        } catch (e) {
+          liked = !liked;
+          paint();
+          toast("Couldn't like the comment", e.message || "Try again", ICONS.close);
+        }
+        like.disabled = false;
+      };
+    }
+    foot.append(like);
     body.append(head, text, foot);
     if (!isReply && c.repliesToken) {
       const btn = el("button", "pp-cm-replies");
