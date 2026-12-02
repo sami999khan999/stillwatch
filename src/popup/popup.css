@@ -174,7 +174,7 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
 .popup-embed { cursor: pointer; }
 .pp-ov-top, .pp-ov-bottom { display: flex; align-items: center; gap: 2px; padding: 6px 6px 0; }
 .pp-ov-top { justify-content: flex-end; }
-.pp-ov-bottom { padding: 0 6px 24px 12px; }
+.pp-ov-bottom { padding: 0 6px 22.5px 12px; }
 .pp-spacer { flex: 1; }
 
 /* Buttons over the picture: white, with a soft circle on hover. */
@@ -243,10 +243,12 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
   background: var(--yt-red); transform: translateY(-50%) scale(0); transition: transform 0.15s ease;
 }
 /* With the controls up: inset from the edges (the bar itself, so a click's
-   position still maps onto the whole bar), with as much room below it as
-   between it and the time above. */
+   position still maps onto the whole bar). Its line sits about 17px above
+   the video's bottom edge: the same gap as above the top buttons' icons.
+   The time and the buttons sit close above it
+   (.pp-ov-bottom's padding = this bottom + 11px). */
 .pp-seek { transition: left 0.25s, right 0.25s, bottom 0.25s; }
-.popup-embed.awake .pp-seek, .popup-embed.paused .pp-seek, .popup-embed:focus-within .pp-seek { left: 12px; right: 12px; bottom: 5px; }
+.popup-embed.awake .pp-seek, .popup-embed.paused .pp-seek, .popup-embed:focus-within .pp-seek { left: 12px; right: 12px; bottom: 11.5px; }
 .popup-embed.awake .pp-seek-fill::after, .popup-embed.paused .pp-seek-fill::after, .popup-embed:focus-within .pp-seek-fill::after { transform: translateY(-50%) scale(0.75); }
 /* Thicker, with the full knob, under the pointer: only with the controls
    up (never on the bare edge line). */
