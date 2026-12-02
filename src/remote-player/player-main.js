@@ -10,8 +10,8 @@
     "getAvailableQualityLevels", "getPlaybackQuality", "setPlaybackQualityRange",
     "getAvailablePlaybackRates", "getPlaybackRate", "setPlaybackRate",
     "getOption", "setOption", "loadModule", "unloadModule",
-    // The floating player changes video in place (its floating window would
-    // close if the frame reloaded).
+    // While the video floats (picture-in-picture) the next one loads in
+    // place: reloading the frame would close the floating video.
     "loadVideoById",
     // Volume through the player (0-100), not the <video>: YouTube lowers the
     // element's volume per video for loudness normalisation.

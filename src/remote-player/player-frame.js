@@ -13,10 +13,9 @@
   // between the popup and the background.
   let startAt = +params.get("ytt_start") || 0;
   let holdPaused = params.has("ytt_paused");
-  // ytt_host=float: the floating player window hosts this frame and it plays
-  // for real (role "bg"). It changes video in place (load-video), so these
+  // While the video floats (picture-in-picture), the next video loads in
+  // place (load-video): a reload would close the floating video. These then
   // replace what the page's URL and headings say.
-  const host = params.get("ytt_host");
   let loadedId = null;
   let loadedMeta = null;
 
@@ -39,8 +38,8 @@
     }
     #masthead-container, ytd-masthead, #frosted-glass,
     ytd-popup-container, tp-yt-iron-overlay-backdrop { display: none !important; }
-    /* The rest of the watch page: in a large frame (the floating player
-       window) YouTube draws it over the player: the title and its buttons,
+    /* The rest of the watch page: in a large frame YouTube draws it over
+       the player: the title and its buttons,
        the suggestions column, comments, chat. Only the player shows. */
     ytd-watch-flexy #secondary, ytd-watch-flexy #below, ytd-watch-metadata,
     ytd-watch-flexy #related, ytd-comments, ytd-live-chat-frame, #chat-container,
@@ -88,6 +87,7 @@
         document.querySelector(".ytp-title-channel-name, .ytp-ce-channel-title")?.textContent?.trim() ||
         "",
       paused: v ? v.paused : true,
+      pip: !!document.pictureInPictureElement,
       // Also in every heartbeat, so a missed "ended" message still counts.
       ended: !!v && !ad && v.ended,
       currentTime: contentTime,
@@ -182,8 +182,8 @@
     try { port.postMessage({ type: "status", status: s }); } catch {}
   };
 
-  // The picture, streamed over local WebRTC connections, so the popup (and
-  // the floating player window) show the playing video at once instead of
+  // The picture, streamed over local WebRTC connections, so the popup shows
+  // the playing video at once instead of
   // loading YouTube again. One connection per viewer, by its stream id. Only
   // the background frame sends; no audio goes (it plays here).
   const streams = new Map(); // sid -> RTCPeerConnection
@@ -253,6 +253,7 @@
         return;
       }
       if (msg.cmd === "stream-stop") return void stopStream(msg.sid);
+      if (msg.cmd === "exit-pip") return void document.exitPictureInPicture().catch(() => {});
       if (msg.cmd === "load-video") {
         // Next video without reloading the frame (a floating video survives).
         loadedId = msg.id;
@@ -393,7 +394,7 @@
     if (!holdPaused) wantPlay = true;
   }, true);
   // A pause while the video had data and the network was up is the user's
-  // (e.g. from the floating video's own button). Network stalls aren't.
+  // (e.g. from the floating video's own button, or closing it). Network stalls aren't.
   document.addEventListener("pause", (e) => {
     const v = e.target;
     if (v.tagName === "VIDEO" && !v.ended && navigator.onLine && v.readyState >= 3 && !v.error && !ytError() && !adShowing()) wantPlay = false;
@@ -429,63 +430,14 @@
     });
   }
 
-  // ─── Hosted by the floating player window ───
-  // Picture-in-picture has to be started by a click in the frame that owns
-  // the video, so the button is here, over the player. The window is told
-  // when the video floats (it tucks itself away) and when it comes back.
-  if (host === "float") {
-    const parentOrigin = anc[0];
-    const tell = (what, extra = {}) => window.parent.postMessage({ yttFloat: what, ...extra }, parentOrigin);
-    const css = document.createElement("style");
-    css.textContent = `
-      /* Small and out of the way: the window is the video. */
-      #ytt-float-btn {
-        position: fixed; z-index: 2147483647; top: 10px; right: 10px;
-        display: flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0;
-        border: none; border-radius: 50%; cursor: pointer;
-        background: rgba(0, 0, 0, 0.55); color: #fff; opacity: 0.75;
-        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
-        transition: opacity 0.15s, background 0.15s, transform 0.15s;
-      }
-      #ytt-float-btn:hover { opacity: 1; background: #ff0033; transform: scale(1.06); }
-      #ytt-float-btn svg { width: 18px; height: 18px; }
-      #ytt-float-btn[hidden], #ytt-float-btn.ytt-no-pip { display: none; }
-    `;
-    const btn = document.createElement("button");
-    btn.id = "ytt-float-btn";
-    btn.type = "button";
-    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><rect x="11.5" y="11" width="8" height="6" rx="1.2" fill="currentColor"/></svg>`;
-    btn.title = "Float on top of every window";
-    btn.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      const v = getVideo();
-      if (!v) return;
-      try {
-        holdPaused = false;
-        if (v.paused) await v.play().catch(() => {});
-        v.disablePictureInPicture = false;
-        await v.requestPictureInPicture();
-      } catch (err) {
-        tell("error", { message: String(err?.message || err) });
-      }
-    });
-    const mount = () => {
-      (document.head || document.documentElement).appendChild(css);
-      document.documentElement.appendChild(btn);
-    };
-    document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", mount, { once: true }) : mount();
-    document.addEventListener("enterpictureinpicture", () => { btn.hidden = true; tell("floating"); }, true);
-    document.addEventListener("leavepictureinpicture", () => { btn.hidden = false; tell("left"); }, true);
-    document.addEventListener("loadeddata", (e) => e.target.tagName === "VIDEO" && tell("ready"), true);
-    // The window's own "bring it back" button.
-    window.addEventListener("message", (e) => {
-      if (e.origin !== parentOrigin) return;
-      if (e.data?.yttFloat === "exit") document.exitPictureInPicture().catch(() => {});
-      // The window floats by itself (see float.js): no second floating video.
-      else if (e.data?.yttFloat === "hide-pip") btn.classList.add("ytt-no-pip");
-      else if (e.data?.yttFloat === "show-pip") btn.classList.remove("ytt-no-pip");
-    });
-    // The floating video's next / previous buttons step through our queue.
+  // ─── Floating video (picture-in-picture) ───
+  // The background opens it on this frame's video (Chrome wants a click for
+  // that, so it goes through chrome.debugger: see togglePip in player-bg.js).
+  // Here: say when it opens and closes, and let its next / previous buttons
+  // step through our queue (also Chrome's media controls).
+  if (role === "bg") {
+    document.addEventListener("enterpictureinpicture", () => push(), true);
+    document.addEventListener("leavepictureinpicture", () => push(), true);
     const media = () => {
       try {
         navigator.mediaSession.setActionHandler("nexttrack", () => chrome.runtime.sendMessage({ action: "PLAYER_NEXT" }).catch(() => {}));
