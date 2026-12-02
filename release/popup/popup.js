@@ -1082,34 +1082,17 @@
     port.onDisconnect.addListener(() => setTimeout(connectPlayer, 500));
   }
 
-  // Floating Mode (Alt+F, as on YouTube): the video in an always-on-top
-  // picture-in-picture window that keeps going after the popup closes. A
-  // picture-in-picture window belongs to the page that opened it, and this
-  // popup's page ends when it closes, so the float comes from a small window
-  // of its own (float/float.html): it shows the live picture and floats it
-  // with one click there. Alt+F again closes it.
-  const floatWindow = () =>
-    (chrome.extension?.getViews?.() || []).find((w) => {
-      try { return w.location.pathname.endsWith("/float/float.html"); } catch { return false; }
-    });
+  // Floating Mode (Alt+F, as on YouTube): Chrome's own picture-in-picture
+  // on the background player's video. It floats on top of every window and
+  // keeps going after the popup closes. Alt+F again brings it back.
   async function toggleFloating() {
-    const open = floatWindow();
-    if (open) {
-      open.close();
-      return toast("Floating player", "Closed", ICONS.pip);
-    }
-    const playing = !!navBtns.player?.classList.contains("is-playing") || !$("pp-now").classList.contains("hidden");
-    if (!playing) return toast("Floating player", "Play something first", ICONS.pip);
-    const w = 480, h = 300;
-    const left = Math.round((screen.availLeft || 0) + screen.availWidth - w - 24);
-    const top = Math.round((screen.availTop || 0) + screen.availHeight - h - 24);
-    try {
-      await chrome.windows.create({ url: chrome.runtime.getURL("float/float.html"), type: "popup", width: w, height: h, left, top, focused: true });
-    } catch (e) {
-      toast("Couldn't open the floating player", e.message || "Try again", ICONS.close);
-    }
+    const r = await send({ action: "PLAYER_PIP" });
+    if (r?.success) return r.pip ? undefined : toast("Floating player", "Closed", ICONS.pip);
+    if (r?.error === "busy") return;
+    if (r?.error === "Play something first") return toast("Floating player", r.error, ICONS.pip);
+    toast("Couldn't float the video", r?.error || "Try again", ICONS.close);
   }
-  const floatTitle = () => `Floating player: keeps playing on top after the popup closes${keybindSettings.toggleFloating ? ` (${keybindSettings.toggleFloating})` : ""}`;
+  const floatTitle = () => `Floating player: keeps playing on top of every window${keybindSettings.toggleFloating ? ` (${keybindSettings.toggleFloating})` : ""}`;
 
   async function play(v, startAt = 0) {
     await send({ action: "PLAYER_PLAY", video: v, startAt });
