@@ -49,6 +49,7 @@ let keybindSettings = {
   navBrowse: "Alt+G",
   navSubscriptions: "Alt+J",
   navPlaylists: "Alt+L",
+  navMusic: "Alt+N",
   navPlayer: "Alt+P",
   openMenu: "Alt+M",
   manualBackup: "Alt+I",

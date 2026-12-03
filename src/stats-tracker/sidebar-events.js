@@ -660,6 +660,7 @@ function bindSidebarEvents(sidebar, btn, dragStatus) {
             navSearch: "Alt+K",
             navSubscriptions: "Alt+J",
             navPlaylists: "Alt+L",
+            navMusic: "Alt+N",
             navPlayer: "Alt+P",
             openMenu: "Alt+M",
             manualBackup: "Alt+I",
@@ -1751,6 +1752,7 @@ function renderKeybinds() {
         { id: "navSearch", label: "Search", desc: "Search YouTube in the popup", icon: icons.search },
         { id: "navSubscriptions", label: "Subscriptions", desc: "Channels you subscribe to", icon: icons.users },
         { id: "navPlaylists", label: "Playlists", desc: "Your playlists", icon: icons.playlists },
+        { id: "navMusic", label: "Music", desc: "YouTube Music: search, albums and playlists", icon: icons.disc },
         { id: "navPlayer", label: "Player", desc: "What's playing, and its list", icon: icons.music }
       ]
     },

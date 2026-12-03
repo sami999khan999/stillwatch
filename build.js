@@ -209,6 +209,7 @@ fs.writeFileSync(
     ['playback-core.js', 'playback.js'].map((f) => fs.readFileSync(path.join(SRC_DIR, 'playback', f), 'utf-8')).join('\n'),
     'utf-8',
 );
+fs.copyFileSync(path.join(SRC_DIR, 'shared', 'yt-music.js'), path.join(DIST_DIR, 'popup', 'yt-music.js'));
 fs.copyFileSync(path.join(SRC_DIR, 'shared', 'yt-watch.js'), path.join(DIST_DIR, 'popup', 'yt-watch.js'));
 fs.copyFileSync(path.join(SRC_DIR, 'shared', 'yt-data.js'), path.join(DIST_DIR, 'popup', 'yt-data.js'));
 console.log('✅ Copied: release/manifest.json, icons/, popup/, offscreen/ and player-frame.js');
