@@ -17,6 +17,7 @@
 </p>
 
 <p align="center">
+  <a href="#popup"><b>Popup</b></a> &nbsp;•&nbsp;
   <a href="#features"><b>Features</b></a> &nbsp;•&nbsp;
   <a href="#install"><b>Install</b></a> &nbsp;•&nbsp;
   <a href="#shortcuts"><b>Shortcuts</b></a> &nbsp;•&nbsp;
@@ -27,10 +28,41 @@
 
 <br>
 
+<a id="popup"></a>
+
+## 🎛️ The popup
+
+Everything lives in the toolbar popup: YouTube, Music, your playlists and your stats, without opening a tab.
+
+<table>
+<tr>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/player.webp" alt="The background player, playing MrBeast" width="100%"><br><sub>Player: keeps playing after the popup closes</sub></td>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/search.webp" alt="Search results for MrBeast" width="100%"><br><sub>Search YouTube</sub></td>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/music.webp" alt="YouTube Music results for The Weeknd" width="100%"><br><sub>YouTube Music</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/playlist.webp" alt="A local playlist of MrBeast videos" width="100%"><br><sub>Your own playlists</sub></td>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/mini.webp" alt="The mini player over the playlists list" width="100%"><br><sub>Mini player on every screen</sub></td>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/menu.webp" alt="The popup's menu of views with their shortcuts" width="100%"><br><sub>Every view, one key away</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/history.webp" alt="Today's watch history in the popup" width="100%"><br><sub>Watch history</sub></td>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/analytics.webp" alt="30 days of analytics: trends and distribution" width="100%"><br><sub>Analytics</sub></td>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/channels.webp" alt="Watch time by channel" width="100%"><br><sub>Time per channel</sub></td>
+</tr>
+<tr>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/settings.webp" alt="Feature switches: Shorts blocker, ad blocker and more" width="100%"><br><sub>Settings</sub></td>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/backup.webp" alt="Backup and restore options" width="100%"><br><sub>Backup & restore</sub></td>
+<td width="33%" align="center" valign="top"><img src="assets/screenshots/popup/hotkeys.webp" alt="Remappable keyboard shortcuts" width="100%"><br><sub>Remappable hotkeys</sub></td>
+</tr>
+</table>
+
+## 🧭 On YouTube
+
+The same views open in a sidebar on any YouTube page (<kbd>Alt</kbd> <kbd>S</kbd>).
+
 <p align="center">
   <img src="assets/screenshots/panels.png" alt="Stillwatch's sidebar on YouTube: today's watch history, 30 days of analytics, and watch time by channel" width="100%">
-  <br>
-  <sub>The sidebar on YouTube: today's history, the last 30 days of analytics, and time per channel.</sub>
 </p>
 
 <br>
@@ -84,18 +116,10 @@
 </tr>
 </table>
 
-<table>
-<tr>
-<td width="34%" align="center" valign="top">
-  <img src="assets/screenshots/popup.png" alt="The Stillwatch popup searching YouTube for MrBeast" width="100%"><br>
-  <sub>Search and play from the toolbar popup.</sub>
-</td>
-<td width="66%" align="center" valign="top">
-  <img src="assets/screenshots/shorts.png" alt="A YouTube Shorts link replaced by Stillwatch's Shorts Blocked screen" width="100%"><br>
+<p align="center">
+  <img src="assets/screenshots/shorts.png" alt="A YouTube Shorts link replaced by Stillwatch's Shorts Blocked screen" width="70%"><br>
   <sub>A Shorts link, blocked.</sub>
-</td>
-</tr>
-</table>
+</p>
 
 ### 🔐 Your data, your way
 
