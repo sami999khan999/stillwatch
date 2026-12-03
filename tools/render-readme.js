@@ -22,8 +22,12 @@ const CHROME = process.env.CHROME ||
   });
 if (!CHROME) throw new Error("Chrome not found: set CHROME");
 
-// Each page's size in CSS pixels; the frame fills it.
-const PAGES = { hero: [1280, 640], features: [1280, 1280] };
+// Each page's viewport in CSS pixels. Pages taller than their content are
+// fine: the transparent space around the frame is trimmed off.
+const PAGES = {
+  hero: [1280, 640], popup: [1280, 2000], features: [1280, 1280], youtube: [1280, 1400],
+  install: [1280, 1000], shortcuts: [1280, 1200], sync: [1280, 1200], privacy: [1280, 1000], development: [1280, 1200],
+};
 const pages = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(PAGES);
 
 fs.mkdirSync(OUT, { recursive: true });
