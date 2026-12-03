@@ -53,6 +53,8 @@ function syncSettingsUI() {
   const adBlockToggle = document.getElementById("adblock-toggle");
   if (adBlockToggle) adBlockToggle.checked = adBlockSettings.enabled;
 
+  if (typeof syncPlaybackSettingsUI === "function") syncPlaybackSettingsUI();
+
   const opacityToggle = document.getElementById("opacity-enabled-toggle");
   if (opacityToggle) opacityToggle.checked = opacitySettings.enabled;
 
@@ -851,6 +853,8 @@ function bindSidebarEvents(sidebar, btn, dragStatus) {
       saveAdBlockSettings();
     };
   }
+
+  if (typeof bindPlaybackSettings === "function") bindPlaybackSettings();
 
   const focusModeToggle = document.getElementById("focus-mode-toggle");
   if (focusModeToggle) {

@@ -53,7 +53,18 @@ Each browser uploads only the time it recorded itself, so combined totals are ne
 - **Total Scroll Management**: Automatically hides the YouTube scrollbar and locks page scrolling when the sidebar or modals are active.
 - **Draggable & Resizable**: Move the toggle button anywhere and pull the sidebar width to suit your workspace (300px to 800px).
 
-### 8. Customizable Hotkeys & Shortcuts
+### 8. Playback
+Works on YouTube and in the popup's background player. Each has a switch in **Settings > Playback**.
+- **Resume Videos**: A video starts where you left off, with a "Start over" button. Links to a moment and songs start as they should.
+- **Jump to Most Replayed**: A button in the player skips to the next most replayed moment, from YouTube's own replay graph.
+- **Skip Promotions**: Sponsors and self-promotion inside videos are skipped, with an "Undo" button, using [SponsorBlock](https://sponsor.ajay.app)'s community data.
+- **Default Quality and Speed**: Optionally keep the speed you pick for each channel.
+- **Automatic Floating Video**: The playing video floats when you switch tabs.
+- **Audio Only**: The thumbnail and the lowest quality, to save data.
+- **Sleep Timer**: In the popup player's settings: stop after a while, or at the end of the video.
+- **Music**: YouTube Music in the popup: search, albums, playlists, and a radio from any song.
+
+### 9. Customizable Hotkeys & Shortcuts
 - **Full Keyboard Control**: Instantly open views, toggle features, and adjust page dimming with fast keyboard shortcuts.
 - **Interactive Remapping**: Click any shortcut in the extension settings to remap it to your preferred key combo.
 
@@ -187,6 +198,7 @@ The project is built with a **Domain-Driven Design (DDD)** folder structure to e
 - **`src/shared/`**: Centralized theme tokens, state management, and IndexedDB wrappers.
 - **`src/shorts-blocker/`**: Dedicated logic for DOM manipulation and navigation interception.
 - **`src/stats-tracker/`**: High-performance UI rendering, batch processing, and precisely-timed tracking engines.
+- **`src/playback/`**: Resume, promotions, quality, speed, audio only and the replay graph.
 - **`src/break-reminder/`**: Temporal logic for session monitoring and background quote pre-fetching.
 - **`src/init/`**: Responsive design overrides and bootstrapping logic.
 
@@ -227,5 +239,5 @@ Open the Sidebar and click the **Settings** icon to:
 
 - **100% Local**: All data, including history, backups, and settings, stays on your device — unless you turn on GitHub Sync, which sends it only to the repo you choose. The sign-in token is stored only in this browser, never shown to web pages, and never included in backups.
 - **Unlimited Storage**: Leverages high-capacity browser systems (IndexedDB) and removing the standard 10MB quota for a seamless long-term experience.
-- **No External Tracking**: No telemetry or third-party tracking. Quotes are fetched anonymously.
+- **No External Tracking**: No telemetry or third-party tracking. Quotes are fetched anonymously. Skip Promotions asks SponsorBlock with the first 4 characters of the video id's hash, so it never learns which video you're watching.
 - **Accessibility First**: Implements ARIA roles, focus trapping, and keyboard-standard navigation for all interactive components.

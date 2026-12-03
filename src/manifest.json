@@ -36,6 +36,7 @@
     "*://*.youtube.com/*",
     "https://zenquotes.io/*",
     "https://returnyoutubedislikeapi.com/*",
+    "https://sponsor.ajay.app/*",
     "https://api.github.com/*",
     "https://github.com/login/*",
     "*://*.youtube-nocookie.com/*"
@@ -58,6 +59,7 @@
         "*://www.youtube.com/*"
       ],
       "js": [
+        "playback.js",
         "player-frame.js"
       ],
       "run_at": "document_start",

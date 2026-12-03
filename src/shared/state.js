@@ -48,6 +48,7 @@ let focusModeSettings = {
 let adBlockSettings = {
   enabled: true,
 };
+let playbackSettings = { ...yttPlaybackCore.DEFAULTS }; // playback/playback-core.js
 let keybindSettings = {
   toggleSidebar: "Alt+S",
   toggleFloating: "Alt+F",
@@ -126,6 +127,7 @@ async function initState() {
         "ytt_suggestions_settings",
         "ytt_focus_settings",
         "ytt_adblock_settings",
+        "ytt_playback_settings",
         "ytt_keybind_settings",
         "ytt_opacity_settings",
         "ytt_migrated",
@@ -245,6 +247,7 @@ async function initState() {
             ...data.ytt_adblock_settings,
           };
         }
+        playbackSettings = { ...playbackSettings, ...data.ytt_playback_settings };
         if (data.ytt_keybind_settings) {
           keybindSettings = {
             ...keybindSettings,
@@ -516,6 +519,15 @@ function saveAdBlockSettings() {
   });
 }
 
+// Followed by playback/playback.js, on the pages and in the background player.
+function savePlaybackSettings() {
+  safeSendMessage({
+    action: "SAVE_SETTINGS",
+    type: "playback",
+    settings: playbackSettings,
+  });
+}
+
 function saveFocusModeSettings() {
   safeSendMessage({
     action: "SAVE_SETTINGS",
@@ -657,6 +669,10 @@ storage.onChanged.addListener((changes, area) => {
           ...{ enabled: true },
           ...(changes.ytt_adblock_settings.newValue || {}),
         };
+        needsUIRefresh = true;
+      }
+      if (changes.ytt_playback_settings) {
+        playbackSettings = { ...yttPlaybackCore.DEFAULTS, ...changes.ytt_playback_settings.newValue };
         needsUIRefresh = true;
       }
       if (changes.ytt_focus_settings) {

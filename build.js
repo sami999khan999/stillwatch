@@ -19,6 +19,7 @@ const OUTPUT_FILE = path.join(DIST_DIR, 'content.js');
 // Files in dependency order (later files can reference earlier ones)
 const JS_FILES = [
     // 1. Shared: state, constants, utilities
+    'playback/playback-core.js',
     'shared/state.js',
     'shared/constants.js',
     'shared/utils.js',
@@ -37,6 +38,7 @@ const JS_FILES = [
 
     // 3. Stats Tracker domain
     'stats-tracker/tracking.js',
+    'playback/playback-settings.js',
     'stats-tracker/sidebar-template.js',
     'stats-tracker/sidebar-events.js',
     'sync/sync-ui.js',
@@ -105,6 +107,7 @@ const CSS_FILES = [
     'src/settings/settings.css',
     'src/settings/opacity.css',
     'src/settings/focus-mode.css',
+    'src/playback/playback.css',
     'src/break-reminder/break-modal.css',
     'src/playlists/playlists.css',
     'src/init/responsive.css'
@@ -133,6 +136,8 @@ const BACKGROUND_FILES = [
     'src/shared/yt-data.js',
     'src/playlists/playlists-core.js',
     'src/playlists/playlists-bg.js',
+    'src/playback/playback-core.js',
+    'src/playback/playback-bg.js',
     'src/remote-player/player-bg.js',
     'src/sync/sync-merge.js',
     'src/sync/github-sync.js',
@@ -198,6 +203,12 @@ for (const dir of ['offscreen', 'vendor/glass-scroll', 'ad-blocker']) {
 }
 fs.copyFileSync(path.join(SRC_DIR, 'remote-player', 'player-frame.js'), path.join(DIST_DIR, 'player-frame.js'));
 fs.copyFileSync(path.join(SRC_DIR, 'remote-player', 'player-main.js'), path.join(DIST_DIR, 'player-main.js'));
+// Plays a part on every page with a player, so it's a script of its own.
+fs.writeFileSync(
+    path.join(DIST_DIR, 'playback.js'),
+    ['playback-core.js', 'playback.js'].map((f) => fs.readFileSync(path.join(SRC_DIR, 'playback', f), 'utf-8')).join('\n'),
+    'utf-8',
+);
 fs.copyFileSync(path.join(SRC_DIR, 'shared', 'yt-watch.js'), path.join(DIST_DIR, 'popup', 'yt-watch.js'));
 fs.copyFileSync(path.join(SRC_DIR, 'shared', 'yt-data.js'), path.join(DIST_DIR, 'popup', 'yt-data.js'));
 console.log('✅ Copied: release/manifest.json, icons/, popup/, offscreen/ and player-frame.js');
