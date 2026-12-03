@@ -108,7 +108,7 @@ Everything is kept in your browser's IndexedDB, with no storage quota and no acc
 ## 📦 Install
 
 ```bash
-git clone https://github.com/sami999khan999/youtube_time_tracker.git
+git clone https://github.com/sami999khan999/stillwatch.git
 ```
 
 <table>
