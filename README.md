@@ -1,12 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg?v=2" alt="Stillwatch: watch YouTube on your terms" width="100%">
-</p>
-
-<h3 align="center">A calmer, cleaner YouTube.</h3>
-
-<p align="center">
-  No ads, no Shorts, no rabbit holes, and a player that keeps going after you close the tab.<br>
-  Your history and stats never leave your device unless you choose to sync them.
+  <img src="assets/hero.webp" alt="Stillwatch: YouTube, without the noise. The popup playing a MrBeast video, with search and YouTube Music beside it." width="100%">
 </p>
 
 <p align="center">
@@ -277,7 +270,7 @@ After a build, reload the extension in `chrome://extensions`. `build.js` concate
 | `src/sync/` | GitHub sync |
 | `src/break-reminder/` | Session timer and break screen |
 | `icons/` | `icon.svg` (48 and 128) and `icon-small.svg` (16 and 32) masters |
-| `assets/` | README banner and screenshots |
+| `assets/` | README hero and screenshots |
 
 </details>
 
