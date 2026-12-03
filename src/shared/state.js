@@ -169,7 +169,7 @@ async function initState() {
             if (failsafe) {
               const parsed = JSON.parse(failsafe);
               if (parsed && (parsed.allHistory || parsed.ytt_history)) {
-                console.log("YouTube Time Tracker: Found failsafe backup. Requesting restore...");
+                console.log("Stillwatch: Found failsafe backup. Requesting restore...");
                 
                 // Request background to import this backup properly (populates storage.local & IndexedDB)
                 safeSendMessage({
@@ -268,7 +268,7 @@ async function initState() {
         // reload can apply these visual states before first paint.
         writeVisualFastPath();
 
-        console.log("YouTube Time Tracker: State initialized from storage.");
+        console.log("Stillwatch: State initialized from storage.");
         resolve();
       },
     );

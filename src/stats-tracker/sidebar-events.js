@@ -1274,7 +1274,7 @@ function bindSidebarEvents(sidebar, btn, dragStatus) {
           showAlertModal({
             title: "Invalid File",
             message:
-              "The selected file is not a valid YouTube Time Tracker backup. Please check the JSON format.",
+              "The selected file is not a valid Stillwatch backup. Please check the JSON format.",
             icon: "⚠️",
           });
           fileInput.value = "";
@@ -1759,7 +1759,7 @@ function renderKeybinds() {
     {
       title: "Feature Controls",
       actions: [
-        { id: "toggleSidebar", label: "Toggle Sidebar", desc: "Open or close the time tracker sidebar", icon: icons.history },
+        { id: "toggleSidebar", label: "Toggle Sidebar", desc: "Open or close the Stillwatch sidebar", icon: icons.history },
         { id: "toggleFloating", label: "Floating Mode", desc: "Toggle the resizable PiP video player", icon: icons.pip },
         { id: "toggleDislike", label: "Dislike Counter", desc: "Toggle visibility of the dislike count", icon: icons.dislike },
         { id: "toggleShorts", label: "Shorts Blocker", desc: "Instantly enable/disable the shorts filter", icon: icons.close },

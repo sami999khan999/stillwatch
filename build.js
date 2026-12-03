@@ -1,5 +1,5 @@
 /**
- * Build Script for YouTube Time Tracker
+ * Build Script for Stillwatch
  * 
  * Concatenates all JS source files from src/ into release/content.js
  * in the correct dependency order.
@@ -166,7 +166,7 @@ console.log(`✅ Build complete: release/background.js (${(fs.statSync(BACKGROUN
 // The manifest's paths are relative to release/.
 fs.copyFileSync(path.join(SRC_DIR, 'manifest.json'), path.join(DIST_DIR, 'manifest.json'));
 fs.mkdirSync(path.join(DIST_DIR, 'icons'), { recursive: true });
-for (const icon of ['icon16.png', 'icon48.png', 'icon128.png']) {
+for (const icon of ['icon16.png', 'icon32.png', 'icon48.png', 'icon128.png']) {
     fs.copyFileSync(path.join(__dirname, 'icons', icon), path.join(DIST_DIR, 'icons', icon));
 }
 fs.mkdirSync(path.join(DIST_DIR, 'popup'), { recursive: true });

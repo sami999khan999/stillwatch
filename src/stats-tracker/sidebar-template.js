@@ -29,7 +29,7 @@ function getSidebarHTML() {
                     <button id="view-back-btn" class="icon-back-btn" title="Go Back">
                         ${icons.prev}
                     </button>
-                    <h2 id="view-title-text">Stats Tracker</h2>
+                    <h2 id="view-title-text">Stillwatch</h2>
                 </div>
                 <div class="header-actions">
                     <button id="nav-history" title="Watch History${keybindHint("navHistory")}" class="active">${icons.history}</button>
