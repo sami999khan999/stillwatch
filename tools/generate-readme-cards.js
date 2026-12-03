@@ -22,13 +22,13 @@ const ICONS = {
 const card = (id, title, sub, w = 880) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="200" viewBox="0 0 ${w} 200">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="${w}" y2="200" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1c0a12"/><stop offset="1" stop-color="#3f0a1d"/>
+      <stop offset="0" stop-color="#0c0c0f"/><stop offset="1" stop-color="#1a1a1f"/>
     </linearGradient>
     <linearGradient id="tile" x1="40" y1="40" x2="160" y2="160" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#fb7185"/><stop offset="0.5" stop-color="#e11d48"/><stop offset="1" stop-color="#881337"/>
     </linearGradient>
     <radialGradient id="halo" cx="100" cy="100" r="180" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#e11d48" stop-opacity="0.35"/><stop offset="1" stop-color="#e11d48" stop-opacity="0"/>
+      <stop offset="0" stop-color="#e11d48" stop-opacity="0.14"/><stop offset="1" stop-color="#e11d48" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect x="1" y="1" width="${w - 2}" height="198" rx="26" fill="url(#bg)"/>
@@ -36,12 +36,12 @@ const card = (id, title, sub, w = 880) => `<svg xmlns="http://www.w3.org/2000/sv
   <g fill="none" stroke="#fff" stroke-opacity="0.05" stroke-width="2">
     <circle cx="${w - 60}" cy="200" r="90"/><circle cx="${w - 60}" cy="200" r="150"/>
   </g>
-  <rect x="1" y="1" width="${w - 2}" height="198" rx="26" fill="none" stroke="#fb7185" stroke-opacity="0.28" stroke-width="2"/>
+  <rect x="1" y="1" width="${w - 2}" height="198" rx="26" fill="none" stroke="#fff" stroke-opacity="0.1" stroke-width="2"/>
   <rect x="40" y="40" width="120" height="120" rx="30" fill="url(#tile)"/>
   <g transform="translate(64 64) scale(3)" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[id]}</g>
   <g font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
     <text x="194" y="94" fill="#fff" font-size="44" font-weight="800" letter-spacing="-1">${title}</text>
-    <text x="196" y="138" fill="#fecdd3" font-size="26" font-weight="500">${sub}</text>
+    <text x="196" y="138" fill="#a1a1aa" font-size="26" font-weight="500">${sub}</text>
   </g>
 </svg>
 `;

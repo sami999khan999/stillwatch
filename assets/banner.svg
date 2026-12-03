@@ -1,12 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="400" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#1c0a12"/>
-      <stop offset="0.6" stop-color="#2a0b18"/>
-      <stop offset="1" stop-color="#4c0519"/>
+      <stop offset="0" stop-color="#0c0c0f"/>
+      <stop offset="1" stop-color="#1a1a1f"/>
     </linearGradient>
     <radialGradient id="halo" cx="250" cy="200" r="260" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#e11d48" stop-opacity="0.45"/>
+      <stop offset="0" stop-color="#e11d48" stop-opacity="0.16"/>
       <stop offset="1" stop-color="#e11d48" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="tile" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
@@ -49,19 +48,19 @@
 
   <g font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
     <text x="440" y="190" fill="#fff" font-size="92" font-weight="800" letter-spacing="-3">Stillwatch</text>
-    <text x="444" y="240" fill="#fecdd3" font-size="30" font-weight="500">Watch YouTube on your terms.</text>
-    <g font-size="19" font-weight="600" fill="#fff">
-      <rect x="444" y="276" width="136" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+    <text x="444" y="240" fill="#a1a1aa" font-size="30" font-weight="500">Watch YouTube on your terms.</text>
+    <g font-size="19" font-weight="600" fill="#e4e4e7">
+      <rect x="444" y="276" width="136" height="38" rx="19" fill="#fff" fill-opacity="0.06" stroke="#fff" stroke-opacity="0.12"/>
       <text x="512" y="301" text-anchor="middle">No ads</text>
-      <rect x="592" y="276" width="146" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+      <rect x="592" y="276" width="146" height="38" rx="19" fill="#fff" fill-opacity="0.06" stroke="#fff" stroke-opacity="0.12"/>
       <text x="665" y="301" text-anchor="middle">No Shorts</text>
-      <rect x="750" y="276" width="160" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+      <rect x="750" y="276" width="160" height="38" rx="19" fill="#fff" fill-opacity="0.06" stroke="#fff" stroke-opacity="0.12"/>
       <text x="830" y="301" text-anchor="middle">Focus mode</text>
-      <rect x="922" y="276" width="210" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+      <rect x="922" y="276" width="210" height="38" rx="19" fill="#fff" fill-opacity="0.06" stroke="#fff" stroke-opacity="0.12"/>
       <text x="1027" y="301" text-anchor="middle">Background player</text>
-      <rect x="444" y="326" width="196" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+      <rect x="444" y="326" width="196" height="38" rx="19" fill="#fff" fill-opacity="0.06" stroke="#fff" stroke-opacity="0.12"/>
       <text x="542" y="351" text-anchor="middle">Watch-time stats</text>
-      <rect x="652" y="326" width="204" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+      <rect x="652" y="326" width="204" height="38" rx="19" fill="#fff" fill-opacity="0.06" stroke="#fff" stroke-opacity="0.12"/>
       <text x="754" y="351" text-anchor="middle">Private by default</text>
     </g>
   </g>

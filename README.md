@@ -10,10 +10,10 @@
 </p>
 
 <p align="center">
-  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-e11d48?style=for-the-badge">
-  <img alt="Chromium browsers" src="https://img.shields.io/badge/Chromium-supported-881337?style=for-the-badge&logo=googlechrome&logoColor=white">
-  <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-be123c?style=for-the-badge">
-  <img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-fb7185?style=for-the-badge">
+  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-27272a?style=for-the-badge">
+  <img alt="Chromium browsers" src="https://img.shields.io/badge/Chromium-supported-27272a?style=for-the-badge&logo=googlechrome&logoColor=white">
+  <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-27272a?style=for-the-badge">
+  <img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-27272a?style=for-the-badge">
 </p>
 
 <p align="center">
