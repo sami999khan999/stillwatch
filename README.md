@@ -27,17 +27,21 @@
 
 <br>
 
-<img src="assets/cards/stats.svg?v=2" alt="0 ads before your video, 0 Shorts in your feed, 0 trackers or telemetry, unlimited history if you want it" width="100%">
+<p align="center">
+  <img src="assets/screenshots/panels.png" alt="Stillwatch's sidebar on YouTube: today's watch history, 30 days of analytics, and watch time by channel" width="100%">
+  <br>
+  <sub>The sidebar on YouTube: today's history, the last 30 days of analytics, and time per channel.</sub>
+</p>
 
 <br>
 
-<a id="features"></a>
+## Features
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-<img src="assets/cards/clean.svg?v=2" alt="Watch without the noise" width="100%">
+### 🧹 Watch without the noise
 
 - **Ad blocker.** Video ads are stripped from the player data before they can play, and ad slots vanish from feeds, search and the watch page.
 - **Shorts blocker.** Shorts disappear from Home, Subscriptions and the sidebar. A `/shorts/` link shows a block screen instead.
@@ -47,7 +51,7 @@
 </td>
 <td width="50%" valign="top">
 
-<img src="assets/cards/listen.svg?v=2" alt="Keep listening" width="100%">
+### 🎧 Keep listening
 
 - **Background player** in the toolbar popup. It plays on after you close the popup, with or without a YouTube tab.
 - **YouTube Music:** search, albums, playlists, and a radio from any song.
@@ -59,7 +63,7 @@
 <tr>
 <td width="50%" valign="top">
 
-<img src="assets/cards/playback.svg?v=2" alt="Smarter playback" width="100%">
+### ⏯️ Smarter playback
 
 - **Resume** every video where you left off, with a *Start over* button.
 - **Jump to most replayed**, using YouTube's own replay graph.
@@ -69,7 +73,7 @@
 </td>
 <td width="50%" valign="top">
 
-<img src="assets/cards/habits.svg?v=2" alt="Know your habits" width="100%">
+### 📊 Know your habits
 
 - **Watch-time tracking** that counts real clock time, even with ten tabs open.
 - **Analytics:** 7-day trends, weekly distribution, a heatmap and a per-channel breakdown.
@@ -80,14 +84,28 @@
 </tr>
 </table>
 
-<img src="assets/cards/data.svg?v=2" alt="Your data, your way" width="100%">
+<table>
+<tr>
+<td width="34%" align="center" valign="top">
+  <img src="assets/screenshots/popup.png" alt="The Stillwatch popup searching YouTube for MrBeast" width="100%"><br>
+  <sub>Search and play from the toolbar popup.</sub>
+</td>
+<td width="66%" align="center" valign="top">
+  <img src="assets/screenshots/shorts.png" alt="A YouTube Shorts link replaced by Stillwatch's Shorts Blocked screen" width="100%"><br>
+  <sub>A Shorts link, blocked.</sub>
+</td>
+</tr>
+</table>
+
+### 🔐 Your data, your way
 
 Everything is kept in your browser's IndexedDB, with no storage quota and no account. You choose how long to keep it (7 days to unlimited). Take **automatic backups**, **export / import** JSON, or **sync** between browsers through a private GitHub repo you own. YouTube playlists and mixes can be saved into Stillwatch with one click.
 
 <br>
 
 <a id="install"></a>
-<img src="assets/cards/install.svg?v=2" alt="Install" width="100%">
+
+## 📦 Install
 
 ```bash
 git clone https://github.com/sami999khan999/youtube_time_tracker.git
@@ -109,7 +127,8 @@ git clone https://github.com/sami999khan999/youtube_time_tracker.git
 <br>
 
 <a id="shortcuts"></a>
-<img src="assets/cards/keys.svg?v=2" alt="Keyboard shortcuts" width="100%">
+
+## ⌨️ Keyboard shortcuts
 
 <table>
 <tr>
@@ -162,7 +181,8 @@ git clone https://github.com/sami999khan999/youtube_time_tracker.git
 <br>
 
 <a id="sync"></a>
-<img src="assets/cards/sync.svg?v=2" alt="Sync across browsers" width="100%">
+
+## 🔄 Sync across browsers
 
 1. Create a **private** repo on GitHub (it can be empty), for example `your-name/youtube-data`.
 2. Open **Backup & Restore → GitHub Sync** and click **Sign in with GitHub**. Enter the code it shows at github.com/login/device and approve.
@@ -192,7 +212,8 @@ Install it on the sync repo only, then put its Client ID and slug in `GH_APP` in
 <br>
 
 <a id="privacy"></a>
-<img src="assets/cards/privacy.svg?v=2" alt="Privacy" width="100%">
+
+## 🔒 Privacy
 
 <table width="100%">
 <tr><td nowrap>🏠 <b>Local first</b></td><td>History, backups and settings stay on your device. The one exception is GitHub Sync, if you turn it on, which sends them only to the repo you choose.</td></tr>
@@ -205,7 +226,8 @@ Install it on the sync repo only, then put its Client ID and slug in `GH_APP` in
 <br>
 
 <a id="development"></a>
-<img src="assets/cards/dev.svg?v=2" alt="Development" width="100%">
+
+## 🛠 Development
 
 ```bash
 node build.js                 # bundle src/ into release/
@@ -231,7 +253,7 @@ After a build, reload the extension in `chrome://extensions`. `build.js` concate
 | `src/sync/` | GitHub sync |
 | `src/break-reminder/` | Session timer and break screen |
 | `icons/` | `icon.svg` (48 and 128) and `icon-small.svg` (16 and 32) masters |
-| `assets/` | README banner and section cards (`node tools/generate-readme-cards.js`) |
+| `assets/` | README banner and screenshots |
 
 </details>
 
