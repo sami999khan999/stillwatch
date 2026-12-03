@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.webp?v=2" alt="Stillwatch: YouTube, without the noise. The popup playing a MrBeast video, with search and YouTube Music beside it." width="100%">
+  <img src="assets/readme/hero.webp" alt="Stillwatch: YouTube, without the noise. No ads, no Shorts, a background player, YouTube Music, watch-time stats and sponsor skipping." width="100%">
 </p>
 
 <p align="center">
@@ -50,17 +50,14 @@ Everything lives in the toolbar popup: YouTube, Music, your playlists and your s
 </tr>
 </table>
 
-## 🧭 On YouTube
-
-The same views open in a sidebar on any YouTube page (<kbd>Alt</kbd> <kbd>S</kbd>).
+<a id="features"></a>
 
 <p align="center">
-  <img src="assets/screenshots/panels.png" alt="Stillwatch's sidebar on YouTube: today's watch history, 30 days of analytics, and watch time by channel" width="100%">
+  <img src="assets/readme/features.webp" alt="Features: background player, YouTube Music, no ads, no Shorts, watch-time stats, sponsor skipping, resume, focus mode, GitHub sync, private by default" width="100%">
 </p>
 
-<br>
-
-## Features
+<details>
+<summary><b>The full feature list</b></summary>
 
 <table>
 <tr>
@@ -109,10 +106,17 @@ The same views open in a sidebar on any YouTube page (<kbd>Alt</kbd> <kbd>S</kbd
 </tr>
 </table>
 
+</details>
+
+## 🧭 On YouTube
+
+The same views open in a sidebar on any YouTube page (<kbd>Alt</kbd> <kbd>S</kbd>).
+
 <p align="center">
-  <img src="assets/screenshots/shorts.png" alt="A YouTube Shorts link replaced by Stillwatch's Shorts Blocked screen" width="70%"><br>
-  <sub>A Shorts link, blocked.</sub>
+  <img src="assets/screenshots/panels.png" alt="Stillwatch's sidebar on YouTube: today's watch history, 30 days of analytics, and watch time by channel" width="100%">
 </p>
+
+<br>
 
 ### 🔐 Your data, your way
 
@@ -270,7 +274,8 @@ After a build, reload the extension in `chrome://extensions`. `build.js` concate
 | `src/sync/` | GitHub sync |
 | `src/break-reminder/` | Session timer and break screen |
 | `icons/` | `icon.svg` (48 and 128) and `icon-small.svg` (16 and 32) masters |
-| `assets/` | README hero and screenshots |
+| `docs/readme/` | The README images as HTML + CSS (`node tools/render-readme.js`) |
+| `assets/` | Rendered README images and screenshots |
 
 </details>
 
