@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1280" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1c0a12"/>
+      <stop offset="0.6" stop-color="#2a0b18"/>
+      <stop offset="1" stop-color="#4c0519"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="250" cy="200" r="260" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e11d48" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#e11d48" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tile" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fb7185"/>
+      <stop offset="0.45" stop-color="#e11d48"/>
+      <stop offset="1" stop-color="#881337"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="40" cy="22" r="90" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4c0519" stop-opacity="0"/>
+      <stop offset="1" stop-color="#4c0519" stop-opacity="0.35"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="400" rx="24" fill="url(#bg)"/>
+  <rect width="1280" height="400" rx="24" fill="url(#halo)"/>
+  <!-- faint dial rings echoing the mark -->
+  <g fill="none" stroke="#fff" stroke-opacity="0.05" stroke-width="2">
+    <circle cx="1130" cy="330" r="120"/>
+    <circle cx="1130" cy="330" r="190"/>
+    <circle cx="1130" cy="330" r="260"/>
+  </g>
+
+  <!-- the mark (icons/icon.svg), 1.7x -->
+  <g transform="translate(141 91) scale(1.7)">
+    <rect x="6" y="6" width="116" height="116" rx="30" fill="url(#tile)"/>
+    <rect x="6" y="6" width="116" height="116" rx="30" fill="url(#glow)"/>
+    <rect x="6.75" y="6.75" width="114.5" height="114.5" rx="29.25" fill="none" stroke="#fff" stroke-opacity="0.18" stroke-width="1.5"/>
+    <rect x="56" y="17" width="16" height="9" rx="4" fill="#fff"/>
+    <rect x="61" y="23" width="6" height="8" fill="#fff"/>
+    <rect x="89" y="36" width="10" height="8" rx="3" fill="#fff" fill-opacity="0.85" transform="rotate(45 94 40)"/>
+    <circle cx="64" cy="70" r="34" fill="url(#shade)"/>
+    <circle cx="64" cy="70" r="34" fill="none" stroke="#fff" stroke-opacity="0.28" stroke-width="8"/>
+    <circle cx="64" cy="70" r="34" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="160 213.6" transform="rotate(-90 64 70)"/>
+    <path d="M56 55.5 L80 70 L56 84.5 Z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+
+  <g font-family="'Inter', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+    <text x="440" y="190" fill="#fff" font-size="92" font-weight="800" letter-spacing="-3">Stillwatch</text>
+    <text x="444" y="240" fill="#fecdd3" font-size="30" font-weight="500">Watch YouTube on your terms.</text>
+    <g font-size="19" font-weight="600" fill="#fff">
+      <rect x="444" y="276" width="136" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+      <text x="512" y="301" text-anchor="middle">No ads</text>
+      <rect x="592" y="276" width="146" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+      <text x="665" y="301" text-anchor="middle">No Shorts</text>
+      <rect x="750" y="276" width="160" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+      <text x="830" y="301" text-anchor="middle">Focus mode</text>
+      <rect x="922" y="276" width="210" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+      <text x="1027" y="301" text-anchor="middle">Background player</text>
+      <rect x="444" y="326" width="196" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+      <text x="542" y="351" text-anchor="middle">Watch-time stats</text>
+      <rect x="652" y="326" width="204" height="38" rx="19" fill="#fff" fill-opacity="0.1" stroke="#fff" stroke-opacity="0.18"/>
+      <text x="754" y="351" text-anchor="middle">Private by default</text>
+    </g>
+  </g>
+</svg>

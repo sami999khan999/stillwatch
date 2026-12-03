@@ -1,243 +1,244 @@
-# YouTube Time Tracker
+<p align="center">
+  <img src="assets/banner.svg" alt="Stillwatch: watch YouTube on your terms" width="100%">
+</p>
 
-A premium, accessibility-first Chrome extension designed to help you take control of your YouTube viewing habits. It monitors your watch time with high precision, blocks digital noise, and encourages healthy, productive breaks with motivational cues.
+<h3 align="center">A calmer, cleaner YouTube.</h3>
 
-## 🚀 Key Features
+<p align="center">
+  No ads, no Shorts, no rabbit holes, and a player that keeps going after you close the tab.<br>
+  Your history and stats never leave your device unless you choose to sync them.
+</p>
 
-### 1. Advanced Shorts Blocker
-- **Intelligent De-clutter**: Automatically removes distraction-heavy Shorts segments from your Home feed, Subscription feed, and Sidebar.
-- **Direct Block**: If you navigate directly to a `/shorts/` URL, the extension intercepts it with a custom "SHORTS BLOCKED" overlay.
-- **Focused Navigation**: Automatically reorders the YouTube sidebar to prioritize content over mindless discovery.
+<p align="center">
+  <img alt="Manifest V3" src="https://img.shields.io/badge/Manifest-V3-e11d48?style=for-the-badge">
+  <img alt="Chromium browsers" src="https://img.shields.io/badge/Chromium-supported-881337?style=for-the-badge&logo=googlechrome&logoColor=white">
+  <img alt="No telemetry" src="https://img.shields.io/badge/telemetry-none-be123c?style=for-the-badge">
+  <img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-fb7185?style=for-the-badge">
+</p>
 
-### 2. Stats & Analytics Dashboard
-- **Channel Attribution**: Now tracks and displays the **Channel Name** for every video in your history.
-- **Dynamic Visuals**: Beautiful bar graphs for 7-day trends and conic-gradient pie charts for weekly distribution.
-- **Quick Insights**: Instantly see your highest activity days and average watch time per video.
+<p align="center">
+  <a href="#features"><b>Features</b></a> &nbsp;•&nbsp;
+  <a href="#install"><b>Install</b></a> &nbsp;•&nbsp;
+  <a href="#shortcuts"><b>Shortcuts</b></a> &nbsp;•&nbsp;
+  <a href="#sync"><b>Sync</b></a> &nbsp;•&nbsp;
+  <a href="#privacy"><b>Privacy</b></a> &nbsp;•&nbsp;
+  <a href="#development"><b>Development</b></a>
+</p>
 
-### 3. High-Performance History & Navigation
-- **Infinite Scrolling**: Silky smooth rendering for thousands of entries. Loads content in batches to prevent UI lag.
-- **Date-Based Navigation**: A premium glassmorphism-styled date navigator with navigation arrows and a calendar popover.
-- **Custom Retention Policy**: Set your own data storage limits (7 days to 1 Year or Unlimited). Automatic background cleanup keeps your dataset lean.
-- **One-Click Resume**: Click any video in your history to jump back to exactly where you left off.
+<br>
 
-### 4. Smart Break Reminder
-- **Live Countdown Badge**: A dynamic timer badge on the toggle button shows you exactly how much time is left until your next break.
-- **High Urgency States**: The badge turns red and counts down in seconds when you're within the last minute of your session.
-- **Focused Intervention**: A fully focus-trapped modal pauses your video and provides a moment of mindfulness with motivational quotes and custom "Go to Work" prompts.
+<img src="assets/cards/stats.svg" alt="0 ads before your video, 0 Shorts in your feed, 0 trackers or telemetry, unlimited history if you want it" width="100%">
 
-### 5. Secure Backup & Sync
-- **IndexedDB Powered**: Robust local database support for high-capacity backups (100% private).
-- **Periodic Autobackup**: Automatically creates a safety backup of your history and settings based on your schedule.
-- **Manual Import/Export**: Export your data to JSON for safe-keeping or migration across devices.
-- **Double-Counting Protection**: Intelligent background sync ensures that "Time on YouTube" reflects real clock time, even with 10+ tabs open at once.
-- **GitHub Sync**: Keep your history, playlists and settings in a private GitHub repo and combine them across browsers (see below).
+<br>
 
-#### Setting up GitHub Sync
-1. Create a **private** repo on GitHub (it can be empty), e.g. `your-name/youtube-data`.
-2. Open **Backup & Restore → GitHub Sync**, click **Sign in with GitHub**, enter the code it shows at github.com/login/device and approve.
-3. Make sure the repo field is right, name this browser, and click **Test**.
-4. Do the same on your other browsers with the same repo.
+<a id="features"></a>
 
-Sign-in uses a GitHub App that can only read and write the contents of the repos you install it on. For a build of your own, register one at <https://github.com/settings/apps/new>: tick **Enable Device Flow**, untick **Webhook → Active**, untick **Expire user authorization tokens**, give it **Repository permissions → Contents: Read and write**, then install it on the sync repo only and put its Client ID and slug in `GH_APP` in `src/sync/github-sync.js`.
+<table>
+<tr>
+<td width="50%" valign="top">
 
-Each browser uploads only the time it recorded itself, so combined totals are never counted twice. Deleting a video or clearing history carries over to the other browsers. Settings and playlists follow the most recent change. It syncs when the browser starts and on the interval you pick (15 minutes by default); **Sync now** syncs straight away, and **Back up now** only uploads. Everything is kept in one file (`ytt-sync.json`), and the repo's commit history holds its earlier versions.
+<img src="assets/cards/clean.svg" alt="Watch without the noise" width="100%">
 
-### 6. Focus Mode
-- **Video Only**: Strips a watch page down to the player alone — no masthead, no guide rail, no title or description, no comments, no suggestions.
-- **Zero-Flicker**: Applied from a cached fast path at `document_start`, so a hard reload never flashes the page chrome in before hiding it.
-- **Watch Pages Only**: Automatically lifts when you navigate back to a feed, so you are never left without a way to navigate.
-- **One Key Out**: `Alt+Z` toggles it, and the confirmation toast names the key that undoes it.
+- **Ad blocker.** Video ads are stripped from the player data before they can play, and ad slots vanish from feeds, search and the watch page.
+- **Shorts blocker.** Shorts disappear from Home, Subscriptions and the sidebar. A `/shorts/` link shows a block screen instead.
+- **Focus mode.** Nothing but the player: no masthead, comments or suggestions, and no flicker on reload.
+- **Extras:** hide suggestions, dim the page, and get the dislike count back.
 
-### 7. Premium UI/UX
-- **Native Aesthetic**: A theme-aware interface with glassmorphism effects that blends perfectly with YouTube's styles.
-- **Total Scroll Management**: Automatically hides the YouTube scrollbar and locks page scrolling when the sidebar or modals are active.
-- **Draggable & Resizable**: Move the toggle button anywhere and pull the sidebar width to suit your workspace (300px to 800px).
+</td>
+<td width="50%" valign="top">
 
-### 8. Playback
-Works on YouTube and in the popup's background player. Each has a switch in **Settings > Playback**.
-- **Resume Videos**: A video starts where you left off, with a "Start over" button. Links to a moment and songs start as they should.
-- **Jump to Most Replayed**: A button in the player skips to the next most replayed moment, from YouTube's own replay graph.
-- **Skip Promotions**: Sponsors and self-promotion inside videos are skipped, with an "Undo" button, using [SponsorBlock](https://sponsor.ajay.app)'s community data.
-- **Default Quality and Speed**: Optionally keep the speed you pick for each channel.
-- **Automatic Floating Video**: The playing video floats when you switch tabs.
-- **Audio Only**: The thumbnail and the lowest quality, to save data.
-- **Sleep Timer**: In the popup player's settings: stop after a while, or at the end of the video.
-- **Music**: YouTube Music in the popup: search, albums, playlists, and a radio from any song.
+<img src="assets/cards/listen.svg" alt="Keep listening" width="100%">
 
-### 9. Customizable Hotkeys & Shortcuts
-- **Full Keyboard Control**: Instantly open views, toggle features, and adjust page dimming with fast keyboard shortcuts.
-- **Interactive Remapping**: Click any shortcut in the extension settings to remap it to your preferred key combo.
+- **Background player** in the toolbar popup. It plays on after you close the popup, with or without a YouTube tab.
+- **YouTube Music:** search, albums, playlists, and a radio from any song.
+- **Home, Search, Subscriptions and Playlists** in the popup, plus a mini player.
+- **Audio only**, a **sleep timer**, and global play / pause keys.
 
----
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
 
-## ⌨️ Keyboard Shortcuts
+<img src="assets/cards/playback.svg" alt="Smarter playback" width="100%">
 
-YouTube Time Tracker includes custom global and in-page hotkeys for rapid navigation and feature control. You can customize any keybinding from the **Settings > Hotkeys & Shortcuts** panel (`Alt+Y`).
+- **Resume** every video where you left off, with a *Start over* button.
+- **Jump to most replayed**, using YouTube's own replay graph.
+- **Skip sponsors** and self-promotion with [SponsorBlock](https://sponsor.ajay.app), with *Undo*.
+- **Default quality and speed**, optionally per channel, and a **floating video** when you switch tabs.
 
-### Navigation Shortcuts
+</td>
+<td width="50%" valign="top">
+
+<img src="assets/cards/habits.svg" alt="Know your habits" width="100%">
+
+- **Watch-time tracking** that counts real clock time, even with ten tabs open.
+- **Analytics:** 7-day trends, weekly distribution, a heatmap and a per-channel breakdown.
+- **History** with infinite scroll, a date navigator and one-click resume.
+- **Break reminders:** a live countdown, then a pause with a quote and a nudge back to work.
+
+</td>
+</tr>
+</table>
+
+<img src="assets/cards/data.svg" alt="Your data, your way" width="100%">
+
+Everything is kept in your browser's IndexedDB, with no storage quota and no account. You choose how long to keep it (7 days to unlimited). Take **automatic backups**, **export / import** JSON, or **sync** between browsers through a private GitHub repo you own. YouTube playlists and mixes can be saved into Stillwatch with one click.
+
+<br>
+
+<a id="install"></a>
+<img src="assets/cards/install.svg" alt="Install" width="100%">
+
+```bash
+git clone https://github.com/sami999khan999/youtube_time_tracker.git
+```
+
+<table>
+<tr>
+<td width="33%" valign="top"><b>① Get the code</b><br><br>Clone the repo as above, or download the ZIP and unzip it.</td>
+<td width="33%" valign="top"><b>② Turn on Developer mode</b><br><br>Open <code>chrome://extensions</code> and switch on <b>Developer mode</b> in the top-right corner.</td>
+<td width="33%" valign="top"><b>③ Load unpacked</b><br><br>Click <b>Load unpacked</b>, pick the <b><code>release/</code></b> folder, then pin Stillwatch to the toolbar.</td>
+</tr>
+</table>
+
+`release/` is committed, so there's nothing to build. Stillwatch works in Chrome, Edge, Brave, Vivaldi and other Chromium browsers.
+
+> [!NOTE]
+> **Coming from YouTube Time Tracker?** This is the same extension with a new name. Your history, playlists, settings and backups carry over unchanged.
+
+<br>
+
+<a id="shortcuts"></a>
+<img src="assets/cards/keys.svg" alt="Keyboard shortcuts" width="100%">
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**On YouTube**
 
 <table width="100%">
-  <thead>
-    <tr>
-      <th align="left" width="25%">Action</th>
-      <th align="center" width="20%">Default Keybind</th>
-      <th align="left" width="55%">Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><b>Watch History</b></td>
-      <td align="center"><code>Alt + Q</code></td>
-      <td>Open the Watch History timeline</td>
-    </tr>
-    <tr>
-      <td><b>Analytics Stats</b></td>
-      <td align="center"><code>Alt + W</code></td>
-      <td>View watch trends, distribution charts, and heatmap</td>
-    </tr>
-    <tr>
-      <td><b>Channels View</b></td>
-      <td align="center"><code>Alt + E</code></td>
-      <td>Open watch time breakdown by channel</td>
-    </tr>
-    <tr>
-      <td><b>Backups & Sync</b></td>
-      <td align="center"><code>Alt + R</code></td>
-      <td>Manage backups, export, and import data</td>
-    </tr>
-    <tr>
-      <td><b>Settings Menu</b></td>
-      <td align="center"><code>Alt + T</code></td>
-      <td>Open general configuration preferences</td>
-    </tr>
-    <tr>
-      <td><b>Hotkeys / Shortcuts</b></td>
-      <td align="center"><code>Alt + Y</code></td>
-      <td>Open shortcut remapping settings page</td>
-    </tr>
-  </tbody>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>S</kbd></td><td>Stillwatch sidebar</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>Z</kbd></td><td>Focus mode</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>B</kbd></td><td>Shorts blocker</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>H</kbd></td><td>Hide suggestions</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>D</kbd></td><td>Dislike count</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>F</kbd></td><td>Floating video ¹</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>U</kbd></td><td>Dim the page</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>=</kbd> / <kbd>-</kbd></td><td>Brighter / darker</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>I</kbd></td><td>Back up now</td></tr>
+<tr><td nowrap><kbd>Esc</kbd></td><td>Close a dialog</td></tr>
+</table>
+
+</td>
+<td width="50%" valign="top">
+
+**Views**
+
+<table width="100%">
+<tr><td nowrap><kbd>Alt</kbd> <kbd>Q</kbd></td><td>Watch history</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>W</kbd></td><td>Analytics</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>E</kbd></td><td>Channels</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>R</kbd></td><td>Backup & sync</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>T</kbd></td><td>Settings</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>Y</kbd></td><td>Hotkeys</td></tr>
+</table>
+
+**In the popup**
+
+<table width="100%">
+<tr><td nowrap><kbd>Alt</kbd> <kbd>M</kbd></td><td>Menu of every view</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>G</kbd> / <kbd>K</kbd> / <kbd>J</kbd></td><td>Home / Search / Subscriptions</td></tr>
+<tr><td nowrap><kbd>Alt</kbd> <kbd>L</kbd> / <kbd>N</kbd> / <kbd>P</kbd></td><td>Playlists / Music / Player</td></tr>
+<tr><td nowrap><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>9</kbd></td><td>Play / pause, from anywhere</td></tr>
+</table>
+
+</td>
+</tr>
+</table>
+
+<sub>¹ <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>F</kbd> on Linux. It also works for the background player. Next and previous for the background player have no default key: set them in <code>chrome://extensions/shortcuts</code>. To remap any key, click it in <b>Settings → Hotkeys</b> and press the new combo.</sub>
+
+<br>
+
+<a id="sync"></a>
+<img src="assets/cards/sync.svg" alt="Sync across browsers" width="100%">
+
+1. Create a **private** repo on GitHub (it can be empty), for example `your-name/youtube-data`.
+2. Open **Backup & Restore → GitHub Sync** and click **Sign in with GitHub**. Enter the code it shows at github.com/login/device and approve.
+3. Check the repo field, give this browser a name, and click **Test**.
+4. Do the same on your other browsers with the same repo.
+
+> [!TIP]
+> Each browser uploads only the time it recorded itself, so combined totals are never counted twice. Deleting a video or clearing history carries over everywhere, and settings and playlists follow the most recent change.
+
+Sync runs when the browser starts and then on your chosen interval (every 15 minutes by default). **Sync now** syncs straight away, and **Back up now** only uploads. Everything lives in one file, `ytt-sync.json`, and the repo's commit history keeps its earlier versions.
+
+<details>
+<summary><b>Using your own GitHub App</b> (for your own build)</summary>
+<br>
+
+Sign-in uses a GitHub App that can only read and write the contents of the repos you install it on. To register your own at <https://github.com/settings/apps/new>:
+
+- tick **Enable Device Flow**
+- untick **Webhook → Active**
+- untick **Expire user authorization tokens**
+- set **Repository permissions → Contents** to **Read and write**
+
+Install it on the sync repo only, then put its Client ID and slug in `GH_APP` in `src/sync/github-sync.js`.
+
+</details>
+
+<br>
+
+<a id="privacy"></a>
+<img src="assets/cards/privacy.svg" alt="Privacy" width="100%">
+
+<table width="100%">
+<tr><td nowrap>🏠 <b>Local first</b></td><td>History, backups and settings stay on your device. The one exception is GitHub Sync, if you turn it on, which sends them only to the repo you choose.</td></tr>
+<tr><td nowrap>🚫 <b>No telemetry</b></td><td>No analytics and no third-party tracking of any kind.</td></tr>
+<tr><td nowrap>🔑 <b>Token stays put</b></td><td>Your GitHub token is stored only in this browser. Web pages never see it, and it is never included in backups.</td></tr>
+<tr><td nowrap>🕶️ <b>Private lookups</b></td><td>SponsorBlock is asked with only the first 4 characters of the video ID's hash, so it never learns what you watch. Quotes are fetched anonymously.</td></tr>
+<tr><td nowrap>♿ <b>Accessible</b></td><td>ARIA roles, focus trapping and full keyboard navigation throughout.</td></tr>
 </table>
 
 <br>
 
-### Feature & Control Shortcuts
+<a id="development"></a>
+<img src="assets/cards/dev.svg" alt="Development" width="100%">
 
-<table width="100%">
-  <thead>
-    <tr>
-      <th align="left" width="25%">Action</th>
-      <th align="center" width="20%">Default Keybind</th>
-      <th align="left" width="55%">Description</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><b>Toggle Sidebar</b></td>
-      <td align="center"><code>Alt + S</code></td>
-      <td>Open or close the time tracker sidebar</td>
-    </tr>
-    <tr>
-      <td><b>Floating Video (PiP)</b></td>
-      <td align="center"><code>Alt + F</code></td>
-      <td>Toggle Chrome's picture-in-picture, also for the popup's background player with no YouTube tab open (<code>Ctrl+Shift+F</code> on Linux)</td>
-    </tr>
-    <tr>
-      <td><b>Shorts Blocker</b></td>
-      <td align="center"><code>Alt + B</code></td>
-      <td>Instantly toggle Shorts filter on/off</td>
-    </tr>
-    <tr>
-      <td><b>Dislike Counter</b></td>
-      <td align="center"><code>Alt + D</code></td>
-      <td>Toggle visibility of video dislike count</td>
-    </tr>
-    <tr>
-      <td><b>Hide Suggestions</b></td>
-      <td align="center"><code>Alt + H</code></td>
-      <td>Toggle hiding YouTube recommended videos feed</td>
-    </tr>
-    <tr>
-      <td><b>Focus Mode</b></td>
-      <td align="center"><code>Alt + Z</code></td>
-      <td>Hide everything but the video — navbar, details, comments and suggestions</td>
-    </tr>
-    <tr>
-      <td><b>Toggle Base Opacity</b></td>
-      <td align="center"><code>Alt + U</code></td>
-      <td>Dim or undim YouTube background page</td>
-    </tr>
-    <tr>
-      <td><b>Increase Opacity</b></td>
-      <td align="center"><code>Alt + =</code></td>
-      <td>Increase YouTube page brightness (+5% opacity)</td>
-    </tr>
-    <tr>
-      <td><b>Decrease Opacity</b></td>
-      <td align="center"><code>Alt + -</code></td>
-      <td>Decrease YouTube page brightness (-5% opacity)</td>
-    </tr>
-    <tr>
-      <td><b>Manual Backup</b></td>
-      <td align="center"><code>Alt + I</code></td>
-      <td>Save a snapshot backup of your current history & settings</td>
-    </tr>
-    <tr>
-      <td><b>Cancel / Close</b></td>
-      <td align="center"><code>Esc</code></td>
-      <td>Cancel keybind remapping recording or close active modals</td>
-    </tr>
-  </tbody>
-</table>
+```bash
+node build.js                 # bundle src/ into release/
+node tools/generate-icons.js  # icons/*.svg → PNGs (needs rsvg-convert)
+```
 
----
+After a build, reload the extension in `chrome://extensions`. `build.js` concatenates the feature folders into a few Manifest V3 bundles and warns about any source file over 300 lines.
 
-## 🛠 Technical Architecture
+<details>
+<summary><b>Project layout</b></summary>
+<br>
 
-The project is built with a **Domain-Driven Design (DDD)** folder structure to ensure maximum reliability and clean code separation.
+| Folder | What's inside |
+| :-- | :-- |
+| `src/shared/` | State, theme tokens, IndexedDB, YouTube data helpers |
+| `src/ad-blocker/` | Player-data pruning (page world) and ad-slot hiding |
+| `src/shorts-blocker/` | Feed cleanup and `/shorts/` interception |
+| `src/stats-tracker/` | Tracking engine, sidebar, history and analytics |
+| `src/playback/` | Resume, most replayed, SponsorBlock, quality, speed, audio only |
+| `src/remote-player/`, `src/offscreen/` | The background player that outlives the popup |
+| `src/popup/` | Toolbar popup: Home, Search, Subscriptions, Playlists, Music, Player |
+| `src/playlists/` | Local playlists and the save buttons on YouTube pages |
+| `src/sync/` | GitHub sync |
+| `src/break-reminder/` | Session timer and break screen |
+| `icons/` | `icon.svg` (48 and 128) and `icon-small.svg` (16 and 32) masters |
+| `assets/` | README banner and section cards (`node tools/generate-readme-cards.js`) |
 
-- **`src/shared/`**: Centralized theme tokens, state management, and IndexedDB wrappers.
-- **`src/shorts-blocker/`**: Dedicated logic for DOM manipulation and navigation interception.
-- **`src/stats-tracker/`**: High-performance UI rendering, batch processing, and precisely-timed tracking engines.
-- **`src/playback/`**: Resume, promotions, quality, speed, audio only and the replay graph.
-- **`src/break-reminder/`**: Temporal logic for session monitoring and background quote pre-fetching.
-- **`src/init/`**: Responsive design overrides and bootstrapping logic.
+</details>
 
-### Optimization & Build
-To maintain speed and stability, the project uses a custom **`build.js`** environment:
-- Concatenates 17+ modular source files into optimized `release/content.js` and `release/background.js` bundles.
-- Enforces a strict **300-line maintainability limit** across all source files.
-- Uses **ES6+ features** and leverages **Service Worker bundling** for maximum reliability in Manifest V3.
+<br>
 
----
-
-## 📦 Installation (Development)
-
-1. Clone this repository or download the source code.
-2. Ensure you have [Node.js](https://nodejs.org/) installed.
-3. Run the optimized build script (optional: `release/` is committed, so a clone loads as is):
-   ```bash
-   node build.js
-   ```
-4. Open Chrome and head to `chrome://extensions`.
-5. Enable **Developer mode** and "Load unpacked".
-6. Select the `release/` folder (the whole extension: manifest, icons, bundles).
-
----
-
-## ⚙️ Customization
-
-Open the Sidebar and click the **Settings** icon to:
-- Toggle the **Shorts Blocker** and **Break Reminder**.
-- Fine-tune your **Reminder Interval** (5 to 120 minutes).
-- Set your **Data Retention Duration** (7 days to Unlimited).
-- Configure your **Periodic Backup** intervals and **Work URL**.
-- Clear your entire local history with an accessible confirm-click.
-
----
-
-## 🔒 Privacy & Accessibility
-
-- **100% Local**: All data, including history, backups, and settings, stays on your device — unless you turn on GitHub Sync, which sends it only to the repo you choose. The sign-in token is stored only in this browser, never shown to web pages, and never included in backups.
-- **Unlimited Storage**: Leverages high-capacity browser systems (IndexedDB) and removing the standard 10MB quota for a seamless long-term experience.
-- **No External Tracking**: No telemetry or third-party tracking. Quotes are fetched anonymously. Skip Promotions asks SponsorBlock with the first 4 characters of the video id's hash, so it never learns which video you're watching.
-- **Accessibility First**: Implements ARIA roles, focus trapping, and keyboard-standard navigation for all interactive components.
+<p align="center">
+  <img src="icons/icon.svg" width="56" alt=""><br>
+  <b>Stillwatch</b><br>
+  <sub>An independent project, not affiliated with or endorsed by YouTube or Google.</sub>
+</p>
