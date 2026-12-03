@@ -102,6 +102,8 @@ let loadedVideoCount = 0;
 // delete also receives the background's VIDEO_DELETED broadcast for it.
 let inPlaceRemovedUids = new Set();
 const historyPageSize = 50;
+// A reopened popup starts with as many rows as it had (popup-state.js).
+let firstBatchSize = 0;
 let isInfiniteScrolling = false;
 
 // Per-view search queries (lowercased). Empty string = no filter.
