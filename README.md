@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero.webp" alt="Stillwatch: YouTube, without the noise. The popup playing a MrBeast video, with search and YouTube Music beside it." width="100%">
+  <img src="assets/hero.webp?v=2" alt="Stillwatch: YouTube, without the noise. The popup playing a MrBeast video, with search and YouTube Music beside it." width="100%">
 </p>
 
 <p align="center">
