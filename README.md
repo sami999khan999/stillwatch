@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Stillwatch: watch YouTube on your terms" width="100%">
+  <img src="assets/banner.svg?v=2" alt="Stillwatch: watch YouTube on your terms" width="100%">
 </p>
 
 <h3 align="center">A calmer, cleaner YouTube.</h3>
@@ -27,7 +27,7 @@
 
 <br>
 
-<img src="assets/cards/stats.svg" alt="0 ads before your video, 0 Shorts in your feed, 0 trackers or telemetry, unlimited history if you want it" width="100%">
+<img src="assets/cards/stats.svg?v=2" alt="0 ads before your video, 0 Shorts in your feed, 0 trackers or telemetry, unlimited history if you want it" width="100%">
 
 <br>
 
@@ -37,7 +37,7 @@
 <tr>
 <td width="50%" valign="top">
 
-<img src="assets/cards/clean.svg" alt="Watch without the noise" width="100%">
+<img src="assets/cards/clean.svg?v=2" alt="Watch without the noise" width="100%">
 
 - **Ad blocker.** Video ads are stripped from the player data before they can play, and ad slots vanish from feeds, search and the watch page.
 - **Shorts blocker.** Shorts disappear from Home, Subscriptions and the sidebar. A `/shorts/` link shows a block screen instead.
@@ -47,7 +47,7 @@
 </td>
 <td width="50%" valign="top">
 
-<img src="assets/cards/listen.svg" alt="Keep listening" width="100%">
+<img src="assets/cards/listen.svg?v=2" alt="Keep listening" width="100%">
 
 - **Background player** in the toolbar popup. It plays on after you close the popup, with or without a YouTube tab.
 - **YouTube Music:** search, albums, playlists, and a radio from any song.
@@ -59,7 +59,7 @@
 <tr>
 <td width="50%" valign="top">
 
-<img src="assets/cards/playback.svg" alt="Smarter playback" width="100%">
+<img src="assets/cards/playback.svg?v=2" alt="Smarter playback" width="100%">
 
 - **Resume** every video where you left off, with a *Start over* button.
 - **Jump to most replayed**, using YouTube's own replay graph.
@@ -69,7 +69,7 @@
 </td>
 <td width="50%" valign="top">
 
-<img src="assets/cards/habits.svg" alt="Know your habits" width="100%">
+<img src="assets/cards/habits.svg?v=2" alt="Know your habits" width="100%">
 
 - **Watch-time tracking** that counts real clock time, even with ten tabs open.
 - **Analytics:** 7-day trends, weekly distribution, a heatmap and a per-channel breakdown.
@@ -80,14 +80,14 @@
 </tr>
 </table>
 
-<img src="assets/cards/data.svg" alt="Your data, your way" width="100%">
+<img src="assets/cards/data.svg?v=2" alt="Your data, your way" width="100%">
 
 Everything is kept in your browser's IndexedDB, with no storage quota and no account. You choose how long to keep it (7 days to unlimited). Take **automatic backups**, **export / import** JSON, or **sync** between browsers through a private GitHub repo you own. YouTube playlists and mixes can be saved into Stillwatch with one click.
 
 <br>
 
 <a id="install"></a>
-<img src="assets/cards/install.svg" alt="Install" width="100%">
+<img src="assets/cards/install.svg?v=2" alt="Install" width="100%">
 
 ```bash
 git clone https://github.com/sami999khan999/youtube_time_tracker.git
@@ -109,7 +109,7 @@ git clone https://github.com/sami999khan999/youtube_time_tracker.git
 <br>
 
 <a id="shortcuts"></a>
-<img src="assets/cards/keys.svg" alt="Keyboard shortcuts" width="100%">
+<img src="assets/cards/keys.svg?v=2" alt="Keyboard shortcuts" width="100%">
 
 <table>
 <tr>
@@ -162,7 +162,7 @@ git clone https://github.com/sami999khan999/youtube_time_tracker.git
 <br>
 
 <a id="sync"></a>
-<img src="assets/cards/sync.svg" alt="Sync across browsers" width="100%">
+<img src="assets/cards/sync.svg?v=2" alt="Sync across browsers" width="100%">
 
 1. Create a **private** repo on GitHub (it can be empty), for example `your-name/youtube-data`.
 2. Open **Backup & Restore → GitHub Sync** and click **Sign in with GitHub**. Enter the code it shows at github.com/login/device and approve.
@@ -192,7 +192,7 @@ Install it on the sync repo only, then put its Client ID and slug in `GH_APP` in
 <br>
 
 <a id="privacy"></a>
-<img src="assets/cards/privacy.svg" alt="Privacy" width="100%">
+<img src="assets/cards/privacy.svg?v=2" alt="Privacy" width="100%">
 
 <table width="100%">
 <tr><td nowrap>🏠 <b>Local first</b></td><td>History, backups and settings stay on your device. The one exception is GitHub Sync, if you turn it on, which sends them only to the repo you choose.</td></tr>
@@ -205,7 +205,7 @@ Install it on the sync repo only, then put its Client ID and slug in `GH_APP` in
 <br>
 
 <a id="development"></a>
-<img src="assets/cards/dev.svg" alt="Development" width="100%">
+<img src="assets/cards/dev.svg?v=2" alt="Development" width="100%">
 
 ```bash
 node build.js                 # bundle src/ into release/
