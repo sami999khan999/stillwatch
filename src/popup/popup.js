@@ -178,27 +178,26 @@
   // in (from the right going forward, from the left going back); the mini
   // player grows into the Player's video and shrinks back out of it.
   // Reduced motion: no movement at all.
-  const MOTION_EASE = "cubic-bezier(0.2, 0, 0, 1)";
-  const MOTION_MS = 380;
-  const calm = () =>
-    !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || typeof Element.prototype.animate !== "function";
+  // Shared with the sheet on YouTube (shared/motion.js).
+  const MOTION_EASE = YTT_VIEW_EASE;
+  const MOTION_MS = YTT_VIEW_MS;
+  const calm = yttCalm;
   let motionReady = false; // not while the popup opens on its last screen
   let navBack = false; // the switch under way is a step back
   let skipSlide = false; // the Player is growing out of the mini player instead
   function slideIn(elm, { rise = false } = {}) {
     if (!elm || calm() || !motionReady) return;
-    elm.getAnimations().forEach((a) => a.cancel());
-    const fade = [{ opacity: 0 }, { opacity: 1 }];
     if (skipSlide) {
       // The video is growing out of the mini player: everything else on the
+      elm.getAnimations().forEach((a) => a.cancel());
+      const fade = [{ opacity: 0 }, { opacity: 1 }];
       // screen fades in around it (fading the screen would hide the video).
       const stage = $("pp-stage");
       const around = (box) => [...box.children].flatMap((c) => (c === stage ? [] : c.contains(stage) ? around(c) : [c]));
       around(elm).forEach((c) => c.animate(fade, { duration: MOTION_MS, easing: "ease-out" }));
       return;
     }
-    const from = rise ? "translateY(8px)" : `translateX(${navBack ? -20 : 20}px)`;
-    elm.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: "none" }], { duration: MOTION_MS, easing: MOTION_EASE });
+    yttSlideIn(elm, { back: navBack, rise });
   }
   // Play an element from the box it was in (`from`) to where it is now.
   function flipFrom(elm, from) {
@@ -427,8 +426,7 @@
       const now = screenNow();
       if (now && now !== shown) {
         slideIn(now);
-        const title = $("view-title-text");
-        if (title && !calm() && motionReady) title.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
+        if (motionReady) yttFadeTitle($("view-title-text"));
       } else {
         for (const r of records) {
           if (tabs.includes(r.target) && r.oldValue?.includes("tab-off") && !r.target.classList.contains("tab-off")) slideIn(r.target, { rise: true });
