@@ -58,6 +58,7 @@
     mix: svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9v6l5-3z" fill="currentColor"/>'),
     expand: svg('<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>'),
     pip: svg('<rect x="2" y="4" width="20" height="16" rx="2.5"/><rect x="11.5" y="11" width="8" height="6" rx="1.2" fill="currentColor"/>'),
+    player: svg('<rect x="2" y="4" width="20" height="16" rx="3"/><path d="M10 9v6l5-3z" fill="currentColor"/>'),
     disc: svg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>'),
     jump: svg('<path d="M3 17c3 0 3.5-9 7-9s3.5 9 7 9"/><path d="M15 4h6v6"/><path d="m21 4-6 6"/>'),
     queue: svg('<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="15" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>'),
@@ -188,9 +189,9 @@
   function slideIn(elm, { rise = false } = {}) {
     if (!elm || calm() || !motionReady) return;
     if (skipSlide) {
-      // The video is growing out of the mini player: everything else on the
       elm.getAnimations().forEach((a) => a.cancel());
       const fade = [{ opacity: 0 }, { opacity: 1 }];
+      // The video is growing out of the mini player: everything else on the
       // screen fades in around it (fading the screen would hide the video).
       const stage = $("pp-stage");
       const around = (box) => [...box.children].flatMap((c) => (c === stage ? [] : c.contains(stage) ? around(c) : [c]));
@@ -1359,6 +1360,9 @@
   // thumbnail until the picture is going.
   let lastStatus = {};
   let mini = null;
+  // Closed with its X: it stays away (the video plays on) until the Player has
+  // been opened again or playback ends.
+  let miniClosed = !!popupState.keep("miniClosed", () => miniClosed);
   const MINI_POS_KEY = "ytt_mini_pos";
   const miniPart = (c) => mini.querySelector(`.pp-mini-${c}`);
   // Kept inside what's really on screen: Chrome can show the popup shorter
@@ -1386,7 +1390,7 @@
         <video class="pp-mini-video" muted playsinline disablepictureinpicture></video>
         <div class="pp-mini-ov">
           <button class="ov-btn sm pp-mini-expand" title="Open the Player">${ICONS.expand}</button>
-          <button class="ov-btn sm pp-stop pp-mini-close" title="Close: stops the video">${ICONS.close}</button>
+          <button class="ov-btn sm pp-mini-close" title="Hide: the video keeps playing">${ICONS.close}</button>
           <div class="pp-mini-mid">
             <button class="ov-btn sm pp-mini-prev" title="Previous">${ICONS.skipBack}</button>
             <button class="ov-btn main pp-mini-toggle" title="Play / Pause">${ICONS.play}</button>
@@ -1402,7 +1406,10 @@
     video.onpause = () => video.srcObject && !document.hidden && video.play().catch(() => {});
     const after = (p) => p.then(() => setTimeout(refreshPlayer, 150));
     miniPart("expand").addEventListener("click", () => showView("player"));
-    miniPart("close").addEventListener("click", () => after(send({ action: "PLAYER_STOP" })));
+    miniPart("close").addEventListener("click", () => {
+      miniClosed = true;
+      updateMini();
+    });
     miniPart("toggle").addEventListener("click", () => after(send({ action: "PLAYER_CMD", cmd: "toggle" })));
     miniPart("prev").addEventListener("click", () => after(send({ action: "PLAYER_PREV" })));
     miniPart("next").addEventListener("click", () => after(send({ action: "PLAYER_NEXT" })));
@@ -1469,7 +1476,9 @@
   function updateMini() {
     if (!sidebar) return;
     const s = lastStatus;
-    const show = !!s.active && !(inExtra() && isActive("player"));
+    const inPlayer = inExtra() && isActive("player");
+    if (inPlayer || s.active === false) miniClosed = false;
+    const show = !!s.active && !inPlayer && !miniClosed;
     if (!show) {
       if (mini && !mini.classList.contains("hidden") && !mini.dataset.leaving) {
         const done = () => {
@@ -1477,9 +1486,9 @@
           mini.classList.add("hidden");
           miniPart("video").srcObject = null;
         };
-        // Stopped: it fades away. Opening the Player: it goes at once (the
+        // Stopped or closed: it fades away. Opening the Player: it goes at once (the
         // Player's video grows out of it).
-        if (!s.active && !calm()) {
+        if ((!s.active || miniClosed) && !calm()) {
           mini.dataset.leaving = "1";
           mini.getAnimations().forEach((a) => a.cancel());
           mini
@@ -1529,7 +1538,7 @@
 
   registerView({
     name: "player",
-    nav: { title: "Player", icon: "music", order: 40 },
+    nav: { title: "Player", icon: "player", order: 40 },
     html: `
       <ul id="pp-empty" class="popup-list"></ul>
       <div id="pp-now" class="popup-now hidden">
@@ -1600,7 +1609,7 @@
       if (!$("pp-empty").childElementCount) {
         $("pp-empty").append(
           emptyState({
-            icon: "music",
+            icon: "player",
             title: "Nothing playing",
             text: "Pick a video from Home, Search, a channel, a playlist or your history. It keeps playing when you close this popup.",
             actions: [
